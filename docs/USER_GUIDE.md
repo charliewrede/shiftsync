@@ -1,0 +1,180 @@
+# ShiftSync User Guide
+
+Everything you need to use ShiftSync day to day. If you just want to try it, open the [live app](https://charliewrede.github.io/shiftsync/) and click **Explore with sample data**.
+
+- [1. Install it on your iPhone](#1-install-it-on-your-iphone)
+- [2. First-time setup](#2-first-time-setup)
+- [3. Adding shifts and events](#3-adding-shifts-and-events)
+- [4. Repeating shifts](#4-repeating-shifts)
+- [5. Editing, moving and deleting](#5-editing-moving-and-deleting)
+- [6. The Sunday planner](#6-the-sunday-planner)
+- [7. Getting reminders on your iPhone](#7-getting-reminders-on-your-iphone)
+- [8. Hours, pay and overlaps](#8-hours-pay-and-overlaps)
+- [9. Calendars, colors and settings](#9-calendars-colors-and-settings)
+- [10. Backups and moving between devices](#10-backups-and-moving-between-devices)
+- [11. Keyboard shortcuts](#11-keyboard-shortcuts)
+- [12. Troubleshooting & FAQ](#12-troubleshooting--faq)
+
+---
+
+## 1. Install it on your iPhone
+
+1. Open **<https://charliewrede.github.io/shiftsync/>** in **Safari**.
+2. Tap the **Share** button (square with an arrow), then **Add to Home Screen** → **Add**.
+3. Open ShiftSync from your Home Screen. It runs full-screen like an app and works offline.
+
+> On a Mac or PC, any modern browser works. In Chrome/Edge you can also click the install icon in the address bar.
+
+## 2. First-time setup
+
+The welcome screen asks for:
+
+- **Your three job names**, e.g. “Coffee Shop”, “Warehouse”, “Dog Walking”. Each gets its own color.
+- **Hourly rates** (optional), only used to estimate weekly pay.
+- **When to remind you to plan your week** (Sundays at 6:00 PM by default).
+
+You also get two personal calendars: **Personal** and **Errands & chores**. You can rename, recolor, add or remove calendars anytime in **Settings → Calendars**.
+
+## 3. Adding shifts and events
+
+Any of these opens the event editor:
+
+- Click **Create** (or the **+** button on iPhone), or press <kbd>c</kbd>.
+- **Click or drag** across empty time on the calendar. Dragging sets the start and end.
+- In month view, click a day.
+
+In the editor:
+
+| Field | Tips |
+|---|---|
+| **Title** | e.g. “Opening shift”. |
+| **Calendar** | Pick which job (or Personal/Errands). ShiftSync remembers the last one you used. |
+| **Starts / Ends** | Changing the start keeps the same length. For an **overnight shift** (10 PM–6 AM), set the end date to the next day. |
+| **Recent times** | One-tap chips with this job's most common shift times. Most shifts take two taps. |
+| **Repeat** | See [Repeating shifts](#4-repeating-shifts). |
+| **Reminder** | From “at start time” up to 1 week before. Set the default in **Settings → Reminders**. |
+| **Location / Notes** | Location becomes a tappable Apple Maps link. |
+
+## 4. Repeating shifts
+
+Choose **Repeat** in the editor:
+
+- **Daily**, **Weekly on (day)**, **Every weekday**, **Monthly on day N**, **Annually**
+- **Custom…** for anything else:
+  - Repeat every **N** days / weeks / months / years (e.g. *every 2 weeks*)
+  - For weekly: pick any combination of days (e.g. **M W F**)
+  - Ends **never**, **on a date**, or **after N occurrences**
+
+The summary under the custom options (e.g. *“Every 2 weeks on Mon, Wed · 10 times”*) shows exactly what you'll get.
+
+> Monthly events on the 29th–31st skip months that don't have that day, and yearly events on Feb 29 only happen in leap years. This is the same behavior as Apple and Google Calendar.
+
+## 5. Editing, moving and deleting
+
+- **Click an event** to see its details. From there you can **Edit** (<kbd>e</kbd>), **Duplicate**, or **Delete** (<kbd>Delete</kbd>).
+- **Drag** an event to move it. **Drag its bottom edge** to change the end time.
+- For a **repeating** event, ShiftSync asks what to change:
+  - **This event**: only this occurrence (e.g. you swapped one shift).
+  - **This and following events**: from here on (e.g. your hours change starting next week).
+  - **All events**: the whole series.
+- Made a mistake? Click **Undo** in the message at the bottom, or press <kbd>⌘Z</kbd> / <kbd>Ctrl+Z</kbd>.
+
+## 6. The Sunday planner
+
+Every Sunday a banner appears: **“It's Sunday. Plan the week of …”**. Click **Plan now** (or **Plan week** in the toolbar, or press <kbd>p</kbd>) anytime.
+
+**Step 1: Shifts.** Each job gets a card with its shifts for the week and total hours.
+- **Add shift** opens the editor already set to that job and your usual times.
+- **Copy last week** copies last week's one-off shifts into this week, skipping duplicates. Repeating shifts already appear automatically.
+- Overlaps are listed so you can sort them out.
+
+**Step 2: Errands.** Check what you need to get done this week (Laundry, Groceries, Meal prep, Clean room) or add your own. Click **Find times**, and ShiftSync places each one in free time:
+- only between your errand hours (default 8 AM–9 PM),
+- with a buffer around shifts (default 30 min),
+- never in the past, and spread across different days.
+
+Adjust any day/time, uncheck anything you want to skip, then **Add to calendar**.
+
+**Step 3: Review.** See hours and estimated pay per job, total work hours, and any remaining overlaps. Click **Send to iPhone Calendar** to get reminders on your phone, then **Finish**.
+
+You can change errand hours, the buffer, and your errand list in **Settings → Errands**.
+
+## 7. Getting reminders on your iPhone
+
+ShiftSync can notify you while it's open. For reminders when it's closed, it hands your schedule to Apple Calendar, which then alerts you like any other calendar event.
+
+**First time:**
+1. *(Recommended)* In the iPhone **Calendar** app, tap **Calendars → Add Calendar** and create one called **ShiftSync**. This keeps ShiftSync events separate and easy to refresh.
+2. In ShiftSync, open **Send to iPhone Calendar** (sidebar, or the last planner step).
+3. Leave **Everything** selected and **Include the weekly “Plan your week” reminder** checked.
+4. Tap **Download .ics** (or **Share… → Calendar**). iOS shows the events. Tap **Add All** and choose the **ShiftSync** calendar.
+5. Make sure **Settings → Notifications → Calendar** is allowed on your iPhone.
+
+**After you make changes:**
+- Export again with **Only new and changed events**. Only events you added or edited since your last export are included.
+- A calendar file can *add* events to your phone but can't *remove* them. If you **edited or deleted** something, delete the old copy in Apple Calendar.
+- **Clean refresh** (simplest after big changes): delete the **ShiftSync** calendar on your phone, create it again, and import **Everything**.
+
+> **If nothing happens when you tap Download** in the Home Screen app, open the same address in regular Safari and export from there. iOS sometimes handles downloads differently in installed web apps.
+
+**Notifications while ShiftSync is open:** turn them on in **Settings → Reminders**. On iPhone this only works from the Home Screen app (iOS 16.4+).
+
+## 8. Hours, pay and overlaps
+
+- The sidebar shows the **current week's hours per job**, estimated **pay** (if you set rates), and the **total**.
+- Overlapping events are **outlined in red** on the calendar and listed in the sidebar. Click an item to jump to it.
+- Pay estimates are simple: hours × rate, before taxes, tips not included.
+
+## 9. Calendars, colors and settings
+
+Open **Settings** (gear icon; on iPhone it's at the bottom of the ☰ menu):
+
+- **Calendars**: rename, recolor, set type (Job/Personal) and hourly rate, add or delete calendars. Deleting a calendar deletes its events (you can undo).
+- **Reminders**: notifications while open, default reminder, Sunday prompt on/off and time, whether weeks start on Sunday or Monday.
+- **Errands**: hours errands can be scheduled, buffer around shifts, your errand list and durations.
+- **Data**: backups, sample data, erase everything.
+
+Click a calendar's checkbox in the sidebar to show/hide it. **Double-click** a calendar name to show only that one.
+
+## 10. Backups and moving between devices
+
+ShiftSync has no account. Your data lives in the browser on each device. To move it (say, from your laptop to your iPhone):
+
+1. On the first device: **Settings → Data → Download backup** (a `.json` file).
+2. Send the file to the other device (AirDrop, email to yourself, iCloud Drive…).
+3. On the other device: **Settings → Data → Restore from backup…** and pick the file.
+
+> Clearing Safari's website data, or not opening a Home Screen web app for a long time, can remove its stored data. Download a backup every so often.
+
+## 11. Keyboard shortcuts
+
+Press <kbd>?</kbd> in the app to see these.
+
+| Key | Action |
+|---|---|
+| <kbd>c</kbd> | Create event |
+| <kbd>t</kbd> | Today |
+| <kbd>j</kbd> / <kbd>→</kbd> · <kbd>k</kbd> / <kbd>←</kbd> | Next / previous |
+| <kbd>d</kbd> <kbd>x</kbd> <kbd>w</kbd> <kbd>m</kbd> <kbd>a</kbd> | Day · 3 days · Week · Month · Schedule view |
+| <kbd>p</kbd> | Plan my week |
+| <kbd>/</kbd> | Search |
+| <kbd>e</kbd> · <kbd>Delete</kbd> | Edit · delete the open event |
+| <kbd>⌘Z</kbd> / <kbd>Ctrl+Z</kbd> | Undo |
+| <kbd>Esc</kbd> | Close dialog |
+
+## 12. Troubleshooting & FAQ
+
+**I don't get notifications.**
+Notifications from ShiftSync itself only work while it's open. For reliable reminders, use [Send to iPhone Calendar](#7-getting-reminders-on-your-iphone) and check that Calendar notifications are allowed in iPhone Settings.
+
+**I see duplicate events in Apple Calendar.**
+You imported **Everything** more than once. Delete the ShiftSync calendar on your phone, create it again, and import once. After that, use **Only new and changed events**.
+
+**My data disappeared.**
+Data is per browser and per device. Safari in a tab and the Home Screen app don't share storage, and clearing website data erases it. Restore from a backup.
+
+**Can other people see my schedule?**
+No. Nothing is uploaded anywhere. The public GitHub repository contains only the app's code.
+
+**Does it handle daylight saving time?**
+Yes. Times are stored as local wall-clock times, so a 9:00 AM shift stays at 9:00 AM all year.

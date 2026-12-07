@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.log
+.DS_Store
+.vite/
+# Personal schedule backups exported from the app — never commit these
+shiftsync-backup-*.json
+*.ics
