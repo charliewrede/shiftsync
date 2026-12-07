@@ -19,6 +19,7 @@ export interface EventDraft {
   location?: string;
   notes?: string;
   reminderMinutes: number | null;
+  payRateId?: string;
   recurrence?: Recurrence;
 }
 
@@ -32,6 +33,7 @@ export function draftFromEvent(event: CalEvent, occurrence?: { start: string; en
     location: event.location,
     notes: event.notes,
     reminderMinutes: event.reminderMinutes,
+    payRateId: event.payRateId,
     recurrence: event.recurrence ? structuredClone(event.recurrence) : undefined,
   };
 }
@@ -40,6 +42,7 @@ function clean(draft: EventDraft): EventDraft {
   const out: EventDraft = { ...draft, title: draft.title.trim() || '(No title)' };
   if (!out.location?.trim()) delete out.location;
   if (!out.notes?.trim()) delete out.notes;
+  if (!out.payRateId) delete out.payRateId;
   if (!out.recurrence) delete out.recurrence;
   if (out.end < out.start) out.end = out.start;
   return out;
@@ -99,14 +102,14 @@ export function applyEdit(
   // One-off events, or edits that apply to the whole series.
   if (!original.recurrence || scope === 'all') {
     if (!original.recurrence) {
-      return [...others, bump({ ...original, ...draft, recurrence: draft.recurrence, location: draft.location, notes: draft.notes })];
+      return [...others, bump({ ...original, ...draft, recurrence: draft.recurrence, location: draft.location, notes: draft.notes, payRateId: draft.payRateId })];
     }
     // Shift the series by however far the opened occurrence moved.
     const start = shiftWallClock(original.start, occ, draft.start);
     // Keep the duration the user chose (in wall-clock days + time of day).
     const end = shiftWallClock(start, draft.start, draft.end);
     const exdates = draft.recurrence ? (original.exdates ?? []).map((x) => shiftWallClock(x, occ, draft.start)) : undefined;
-    const updated: CalEvent = bump({ ...original, ...draft, start, end, location: draft.location, notes: draft.notes, recurrence: draft.recurrence, exdates });
+    const updated: CalEvent = bump({ ...original, ...draft, start, end, location: draft.location, notes: draft.notes, payRateId: draft.payRateId, recurrence: draft.recurrence, exdates });
     if (!updated.exdates?.length) delete updated.exdates;
     return [...others, updated];
   }

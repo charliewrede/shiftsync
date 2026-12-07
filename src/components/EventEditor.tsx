@@ -3,12 +3,15 @@ import type { CalEvent, Calendar, Frequency, Recurrence } from '../lib/types';
 import type { EventDraft } from '../lib/editing';
 import { addDays, combine, dateOf, formatLocal, formatTime, minutesBetween, parseLocal, timeOf, toDateKey } from '../lib/dates';
 import { commonTimes } from '../lib/planning';
+import { describeRate, payRates, rateFor, shiftPay } from '../lib/pay';
 import { describeRecurrence } from '../lib/recurrence';
 import { describeOffset } from '../lib/notifications';
 import { Modal } from './Modal';
 
 export const REMINDER_OPTIONS: (number | null)[] = [null, 0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080];
 const reminderLabel = (m: number | null) => (m === null ? 'No reminder' : m === 0 ? 'At start time' : `${describeOffset(m)} before`);
+
+const usd = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n);
 
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -65,6 +68,8 @@ export function EventEditor({ title, initial, calendars, events, onSave, onCance
   const set = (patch: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
   const calendar = calendars.find((c) => c.id === draft.calendarId);
+  const rates = payRates(calendar);
+  const rate = rateFor(calendar, draft.payRateId);
   const presets = useMemo(() => commonTimes(events, draft.calendarId), [events, draft.calendarId]);
   const startDate = dateOf(draft.start);
   // All-day events store an exclusive end; the form shows the inclusive last day.
@@ -151,7 +156,7 @@ export function EventEditor({ title, initial, calendars, events, onSave, onCance
             <span>Calendar</span>
             <span className="select-with-dot">
               <span className="dot" style={{ background: calendar?.color }} />
-              <select value={draft.calendarId} onChange={(e) => set({ calendarId: e.target.value })}>
+              <select value={draft.calendarId} onChange={(e) => set({ calendarId: e.target.value, payRateId: undefined })}>
                 {calendars.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -207,6 +212,26 @@ export function EventEditor({ title, initial, calendars, events, onSave, onCance
                 {formatTime(`2000-01-01T${p.start}`)} – {formatTime(`2000-01-01T${p.end}`)}
               </button>
             ))}
+          </div>
+        )}
+
+        {rate && !draft.allDay && (
+          <div className="field-row pay-row">
+            {rates.length > 1 ? (
+              <label className="field grow">
+                <span>Pay rate</span>
+                <select value={rate.id} onChange={(e) => set({ payRateId: e.target.value === rates[0]!.id ? undefined : e.target.value })}>
+                  {rates.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name || 'Unnamed rate'} · {describeRate(r)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span className="muted small">{describeRate(rate)}</span>
+            )}
+            {draft.end > draft.start && <span className="pay-estimate">≈ {usd(shiftPay(rate, draft.start, draft.end))} this shift</span>}
           </div>
         )}
 

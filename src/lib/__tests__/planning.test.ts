@@ -3,8 +3,8 @@ import { autoScheduleChores, commonTimes, conflictKeys, findConflicts, findFreeS
 import type { Calendar, Occurrence } from '../types';
 import { d } from './helpers';
 
-const occ = (start: string, end: string, calendarId = 'job-1', title = 'Shift', allDay = false): Occurrence => ({
-  key: `${title}::${start}`, eventId: title, calendarId, title, start, end, allDay, isRecurring: false,
+const occ = (start: string, end: string, calendarId = 'job-1', title = 'Shift', allDay = false, payRateId?: string): Occurrence => ({
+  key: `${title}::${start}`, eventId: title, calendarId, title, start, end, allDay, isRecurring: false, ...(payRateId ? { payRateId } : {}),
 });
 
 describe('test environment', () => {
@@ -36,13 +36,60 @@ describe('findConflicts', () => {
 describe('totalsByCalendar', () => {
   it('sums hours and estimates earnings', () => {
     const cals: Calendar[] = [
-      { id: 'job-1', name: 'Cafe', color: '#000', kind: 'job', visible: true, hourlyRate: 15 },
+      { id: 'job-1', name: 'Cafe', color: '#000', kind: 'job', visible: true, pay: { type: 'rates', rates: [{ id: 'r', name: 'Standard', amount: 15, per: 'hour' }] } },
       { id: 'job-2', name: 'Store', color: '#000', kind: 'job', visible: true },
     ];
     const totals = totalsByCalendar([occ('2026-12-07T09:00', '2026-12-07T13:30'), occ('2026-12-08T09:00', '2026-12-08T11:00'), occ('2026-12-08T12:00', '2026-12-08T14:00', 'job-2')], cals);
     expect(totals[0]).toMatchObject({ minutes: 390, count: 2, earnings: 97.5 });
     expect(totals[1]).toMatchObject({ minutes: 120, count: 1 });
     expect(totals[1]!.earnings).toBeUndefined();
+  });
+
+  it('pays each shift at its own rate (hourly and flat per-shift)', () => {
+    const cals: Calendar[] = [{
+      id: 'job-1', name: 'Untapped Learning', color: '#000', kind: 'job', visible: true,
+      pay: { type: 'rates', rates: [
+        { id: 'base', name: 'Tutoring', amount: 21, per: 'hour' },
+        { id: 'lead', name: 'Lead', amount: 31, per: 'hour' },
+        { id: 'event', name: 'Info night', amount: 50, per: 'shift' },
+      ] },
+    }];
+    const totals = totalsByCalendar([
+      occ('2026-12-07T09:00', '2026-12-07T11:00'), // no rate picked → default $21 × 2h
+      occ('2026-12-08T09:00', '2026-12-08T12:00', 'job-1', 'L', false, 'lead'), // $31 × 3h
+      occ('2026-12-09T18:00', '2026-12-09T19:30', 'job-1', 'E', false, 'event'), // flat $50
+      occ('2026-12-10T09:00', '2026-12-10T10:00', 'job-1', 'X', false, 'deleted-rate'), // falls back to $21
+    ], cals);
+    expect(totals[0]!.earnings).toBe(42 + 93 + 50 + 21);
+    expect(totals[0]!.byRate!.map((r) => [r.rate.name, r.minutes, r.count, r.earnings])).toEqual([
+      ['Tutoring', 180, 2, 63],
+      ['Lead', 180, 1, 93],
+      ['Info night', 90, 1, 50],
+    ]);
+  });
+
+  it('prorates a stipend regardless of hours worked', () => {
+    const cals: Calendar[] = [
+      { id: 'job-1', name: 'AmeriCorps', color: '#000', kind: 'job', visible: true, pay: { type: 'stipend', amount: 1300, period: 'month' } },
+      { id: 'job-2', name: 'Weekly', color: '#000', kind: 'job', visible: true, pay: { type: 'stipend', amount: 200, period: 'week' } },
+    ];
+    const totals = totalsByCalendar([occ('2026-12-07T08:00', '2026-12-07T16:00')], cals);
+    expect(totals[0]!.minutes).toBe(480);
+    expect(totals[0]!.earnings).toBeCloseTo(300); // 1300 × 12 / 52
+    expect(totals[0]!.stipend).toEqual({ perMonth: 1300, perWeek: 300 });
+    expect(totals[0]!.byRate).toBeUndefined();
+    expect(totals[1]!.earnings).toBe(200); // even with no shifts this week
+    expect(totals[1]!.stipend!.perMonth).toBeCloseTo(866.67, 2);
+    expect(totalsByCalendar([], cals, 14)[1]!.earnings).toBe(400);
+  });
+
+  it('ignores pay on personal calendars and empty plans', () => {
+    const cals: Calendar[] = [
+      { id: 'job-1', name: 'Gym', color: '#000', kind: 'personal', visible: true, pay: { type: 'rates', rates: [{ id: 'r', name: 'x', amount: 10, per: 'hour' }] } },
+      { id: 'job-2', name: 'Empty', color: '#000', kind: 'job', visible: true, pay: { type: 'rates', rates: [] } },
+    ];
+    const totals = totalsByCalendar([occ('2026-12-07T08:00', '2026-12-07T09:00'), occ('2026-12-07T10:00', '2026-12-07T11:00', 'job-2')], cals);
+    expect(totals.map((t) => t.earnings)).toEqual([undefined, undefined]);
   });
 });
 

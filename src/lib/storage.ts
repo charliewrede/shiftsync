@@ -3,7 +3,7 @@
  * own device — there is no server and no account. Backups are plain JSON
  * files the user can download and restore (e.g. to move from laptop to phone).
  */
-import type { AppState, CalEvent, Calendar, ChoreTemplate, Settings } from './types';
+import type { AppState, CalEvent, Calendar, ChoreTemplate, PayPlan, PayRate, Settings } from './types';
 import { uid } from './dates';
 
 export const STORAGE_KEY = 'shiftsync:v1';
@@ -56,8 +56,27 @@ function normalizeCalendar(raw: unknown, i: number): Calendar | null {
     kind: raw.kind === 'job' ? 'job' : 'personal',
     visible: raw.visible !== false,
   };
-  if (typeof raw.hourlyRate === 'number' && raw.hourlyRate > 0) cal.hourlyRate = raw.hourlyRate;
+  const pay = normalizePay(raw.pay);
+  if (pay) cal.pay = pay;
+  // Before pay plans, a job had a single `hourlyRate`.
+  else if (typeof raw.hourlyRate === 'number' && raw.hourlyRate > 0) cal.pay = { type: 'rates', rates: [{ id: 'standard', name: 'Standard', amount: raw.hourlyRate, per: 'hour' }] };
   return cal;
+}
+
+const money = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+
+function normalizePay(raw: unknown): PayPlan | null {
+  if (!isObj(raw)) return null;
+  if (raw.type === 'stipend') return { type: 'stipend', amount: money(raw.amount), period: raw.period === 'week' ? 'week' : 'month' };
+  if (raw.type !== 'rates' || !Array.isArray(raw.rates)) return null;
+  const seen = new Set<string>();
+  const rates: PayRate[] = [];
+  for (const r of raw.rates) {
+    if (!isObj(r) || typeof r.id !== 'string' || seen.has(r.id)) continue;
+    seen.add(r.id);
+    rates.push({ id: r.id, name: typeof r.name === 'string' ? r.name : 'Rate', amount: money(r.amount), per: r.per === 'shift' ? 'shift' : 'hour' });
+  }
+  return { type: 'rates', rates };
 }
 
 function normalizeEvent(raw: unknown, calendarIds: Set<string>): CalEvent | null {
@@ -80,6 +99,7 @@ function normalizeEvent(raw: unknown, calendarIds: Set<string>): CalEvent | null
   };
   if (typeof raw.location === 'string' && raw.location) event.location = raw.location;
   if (typeof raw.notes === 'string' && raw.notes) event.notes = raw.notes;
+  if (typeof raw.payRateId === 'string' && raw.payRateId) event.payRateId = raw.payRateId;
   if (Array.isArray(raw.exdates)) event.exdates = raw.exdates.filter((x): x is string => typeof x === 'string' && LOCAL_RE.test(x));
   const r = raw.recurrence;
   if (isObj(r) && ['daily', 'weekly', 'monthly', 'yearly'].includes(r.freq as string)) {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Store } from '../state/useStore';
 import { sampleState } from '../lib/sample';
+import { hourlyPlan } from '../lib/pay';
 import { Modal } from './Modal';
 
 /** First-run setup: name the three jobs, pick the Sunday reminder time. */
@@ -13,7 +14,7 @@ export function Onboarding({ store, onDone }: { store: Store; onDone: (opts: { s
   const start = () => {
     jobs.forEach((job, i) => {
       const rate = Number(rates[i]);
-      store.updateCalendar(job.id, { name: names[i]!.trim() || job.name, hourlyRate: rate > 0 ? rate : undefined });
+      store.updateCalendar(job.id, { name: names[i]!.trim() || job.name, pay: rate > 0 ? hourlyPlan(rate) : undefined });
     });
     store.updateSettings({ sundayPrompt: { enabled: true, time: sundayTime } });
     onDone({ sample: false });
@@ -62,7 +63,7 @@ export function Onboarding({ store, onDone }: { store: Store; onDone: (opts: { s
           </div>
         ))}
       </div>
-      <p className="muted small">Hourly rates are optional and only used to estimate weekly pay. You can change all of this later in Settings.</p>
+      <p className="muted small">Pay is optional and only used to estimate weekly earnings. In <b>Settings → Calendars</b> you can add more pay types per job (like a higher rate for certain shifts, or a flat amount per shift) or switch a job to a monthly stipend.</p>
       <label className="field inline">
         <span>Remind me to plan my week on Sundays at</span>
         <input type="time" value={sundayTime} onChange={(e) => e.target.value && setSundayTime(e.target.value)} />

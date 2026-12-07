@@ -46,6 +46,26 @@ describe('persistence and backups', () => {
     expect(loadState(store)).toEqual(state);
   });
 
+  it('migrates the old single hourlyRate to a pay plan and validates pay data', () => {
+    const state = normalizeState({
+      calendars: [
+        { id: 'a', name: 'Cafe', kind: 'job', hourlyRate: 16 },
+        { id: 'b', name: 'Tutor', kind: 'job', pay: { type: 'rates', rates: [{ id: 'x', name: 'Lead', amount: 31, per: 'shift' }, { id: 'x', name: 'dup' }, { id: 'y', amount: -5 }, 'junk'] } },
+        { id: 'c', name: 'Corps', kind: 'job', pay: { type: 'stipend', amount: 1450, period: 'fortnight' } },
+        { id: 'd', name: 'Bad', kind: 'job', pay: { type: 'bonus' } },
+      ],
+      events: [makeEvent({ calendarId: 'b', payRateId: 'x' }), { ...makeEvent({ id: 'e2', calendarId: 'b' }), payRateId: 42 }],
+    });
+    const [a, b, c, dd] = state.calendars;
+    expect(a!.pay).toEqual({ type: 'rates', rates: [{ id: 'standard', name: 'Standard', amount: 16, per: 'hour' }] });
+    expect(a).not.toHaveProperty('hourlyRate');
+    expect(b!.pay).toEqual({ type: 'rates', rates: [{ id: 'x', name: 'Lead', amount: 31, per: 'shift' }, { id: 'y', name: 'Rate', amount: 0, per: 'hour' }] });
+    expect(c!.pay).toEqual({ type: 'stipend', amount: 1450, period: 'month' });
+    expect(dd!.pay).toBeUndefined();
+    expect(state.events[0]!.payRateId).toBe('x');
+    expect(state.events[1]).not.toHaveProperty('payRateId');
+  });
+
   it('round-trips a backup file and rejects other JSON', () => {
     const state = normalizeState({ calendars: [{ id: 'a', name: 'Cafe' }], events: [makeEvent({ calendarId: 'a', notes: 'Bring apron' })] });
     expect(parseBackup(serializeBackup(state))).toEqual(state);

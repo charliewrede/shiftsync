@@ -68,6 +68,7 @@ export function SundayPlanner(p: Props) {
         location: src.location,
         notes: src.notes,
         reminderMinutes: src.reminderMinutes,
+        payRateId: src.payRateId,
       });
     }
     if (drafts.length) p.addEvents(drafts);
@@ -331,8 +332,23 @@ export function SundayPlanner(p: Props) {
                 <strong>{formatDuration(t.minutes)}</strong>
                 <span className="muted small">
                   {t.count} shift{t.count === 1 ? '' : 's'}
-                  {t.earnings !== undefined && ` · ${money.format(t.earnings)}`}
+                  {t.earnings !== undefined && !t.stipend && ` · ${money.format(t.earnings)}`}
                 </span>
+                {t.byRate && t.byRate.length > 1 && (
+                  <ul className="rate-breakdown">
+                    {t.byRate.map((r) => (
+                      <li key={r.rate.id}>
+                        {r.rate.per === 'shift' ? `${r.count}×` : formatDuration(r.minutes)} {r.rate.name || 'Unnamed rate'} · {money.format(r.earnings)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {t.stipend && (
+                  <span className="muted small">
+                    {money.format(t.stipend.perMonth)}/mo stipend ≈ {money.format(t.stipend.perWeek)}/wk
+                    {t.minutes > 0 && ` · ${money.format(t.stipend.perWeek / (t.minutes / 60))}/hr effective`}
+                  </span>
+                )}
               </div>
             ))}
             <div className="stat total">

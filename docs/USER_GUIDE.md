@@ -30,7 +30,7 @@ Everything you need to use ShiftSync day to day. If you just want to try it, ope
 The welcome screen asks for:
 
 - **Your three job names**, e.g. “Coffee Shop”, “Warehouse”, “Dog Walking”. Each gets its own color.
-- **Hourly rates** (optional), only used to estimate weekly pay.
+- **Hourly rates** (optional), only used to estimate weekly pay. If a job pays different rates for different shifts, or pays a stipend, set that up afterwards in **Settings → Calendars** (see [Hours, pay and overlaps](#8-hours-pay-and-overlaps)).
 - **When to remind you to plan your week** (Sundays at 6:00 PM by default).
 
 You also get two personal calendars: **Personal** and **Errands & chores**. You can rename, recolor, add or remove calendars anytime in **Settings → Calendars**.
@@ -52,6 +52,7 @@ In the editor:
 | **Starts / Ends** | Changing the start keeps the same length. For an **overnight shift** (10 PM–6 AM), set the end date to the next day. |
 | **Recent times** | One-tap chips with this job's most common shift times. Most shifts take two taps. |
 | **Repeat** | See [Repeating shifts](#4-repeating-shifts). |
+| **Pay rate** | Shown when the job has more than one rate. Pick which one this shift is paid at; the estimate next to it updates as you change times. |
 | **Reminder** | From “at start time” up to 1 week before. Set the default in **Settings → Reminders**. |
 | **Location / Notes** | Location becomes a tappable Apple Maps link. |
 
@@ -121,15 +122,28 @@ ShiftSync can notify you while it's open. For reminders when it's closed, it han
 
 ## 8. Hours, pay and overlaps
 
-- The sidebar shows the **current week's hours per job**, estimated **pay** (if you set rates), and the **total**.
+- The sidebar shows the **current week's hours per job**, estimated **pay**, and the **total**.
 - Overlapping events are **outlined in red** on the calendar and listed in the sidebar. Click an item to jump to it.
-- Pay estimates are simple: hours × rate, before taxes, tips not included.
+
+**Setting up pay.** In **Settings → Calendars**, each job has a **Pay** option:
+
+| Option | Use it when | Example |
+|---|---|---|
+| **By the hour / shift** | You're paid per hour, per shift, or different rates for different kinds of shifts. Add one line per rate, with a name, an amount, and **per hour** or **per shift**. | Untapped Learning: “Tutoring” $21 per hour, “Lead” $31 per hour |
+| **Fixed stipend** | You get the same amount no matter how many hours you work. | AmeriCorps: $1,450 per month |
+| **Not tracked** | You don't want pay estimates for this job. | |
+
+- When a job has more than one rate, the event editor shows a **Pay rate** picker. Shifts you don't set use the **first** rate (marked *default*), so put your most common rate first.
+- A repeating shift uses the same rate for every occurrence. To pay one occurrence differently, edit it with **This event**.
+- A **stipend** is counted as its weekly share (monthly × 12 ÷ 52) and shown with a **~** in the sidebar. The weekly review also shows what it works out to per hour you actually worked.
+- The weekly review breaks a job's pay down by rate, e.g. *2h Tutoring · $42, 3h Lead · $93*.
+- Estimates are before taxes and don't include tips.
 
 ## 9. Calendars, colors and settings
 
 Open **Settings** (gear icon; on iPhone it's at the bottom of the ☰ menu):
 
-- **Calendars**: rename, recolor, set type (Job/Personal) and hourly rate, add or delete calendars. Deleting a calendar deletes its events (you can undo).
+- **Calendars**: rename, recolor, set type (Job/Personal) and how the job pays (rates or stipend), add or delete calendars. Deleting a calendar deletes its events (you can undo).
 - **Reminders**: notifications while open, default reminder, Sunday prompt on/off and time, whether weeks start on Sunday or Monday.
 - **Errands**: hours errands can be scheduled, buffer around shifts, your errand list and durations.
 - **Data**: backups, sample data, erase everything.
@@ -169,6 +183,9 @@ Notifications from ShiftSync itself only work while it's open. For reliable remi
 
 **I see duplicate events in Apple Calendar.**
 You imported **Everything** more than once. Delete the ShiftSync calendar on your phone, create it again, and import once. After that, use **Only new and changed events**.
+
+**Will updating the app delete my events?**
+No. Updates replace only the app's code, not your data, which stays in your browser on your device. The next time you open or reload ShiftSync you get the new version with all your events. When an update changes how data is stored, ShiftSync converts your existing data automatically.
 
 **My data disappeared.**
 Data is per browser and per device. Safari in a tab and the Home Screen app don't share storage, and clearing website data erases it. Restore from a backup.

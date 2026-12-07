@@ -12,9 +12,10 @@ export function sampleState(now = new Date()): AppState {
   const monday = startOfWeek(now, 1);
   const day = (offset: number) => toDateKey(addDays(monday, offset));
   const calendars: Calendar[] = [
-    { id: 'job-1', name: 'Campus Café', color: PALETTE[0]!, kind: 'job', visible: true, hourlyRate: 16 },
-    { id: 'job-2', name: 'Bike Shop', color: PALETTE[1]!, kind: 'job', visible: true, hourlyRate: 18 },
-    { id: 'job-3', name: 'Tutoring', color: PALETTE[2]!, kind: 'job', visible: true, hourlyRate: 25 },
+    { id: 'job-1', name: 'Campus Café', color: PALETTE[0]!, kind: 'job', visible: true, pay: { type: 'rates', rates: [{ id: 'std', name: 'Barista', amount: 16, per: 'hour' }] } },
+    { id: 'job-2', name: 'Bike Shop', color: PALETTE[1]!, kind: 'job', visible: true, pay: { type: 'rates', rates: [{ id: 'std', name: 'Standard', amount: 18, per: 'hour' }] } },
+    { id: 'job-3', name: 'Tutoring', color: PALETTE[2]!, kind: 'job', visible: true,
+      pay: { type: 'rates', rates: [{ id: 'tutoring', name: 'Tutoring', amount: 21, per: 'hour' }, { id: 'test-prep', name: 'Test prep', amount: 31, per: 'hour' }] } },
     { id: 'personal', name: 'Personal', color: PALETTE[3]!, kind: 'personal', visible: true },
     { id: 'errands', name: 'Errands & chores', color: PALETTE[4]!, kind: 'personal', visible: true },
   ];
@@ -26,7 +27,7 @@ export function sampleState(now = new Date()): AppState {
     ev({ calendarId: 'job-2', title: 'Repairs counter', start: `${day(1)}T13:00`, end: `${day(1)}T19:00`, recurrence: { freq: 'weekly', interval: 1, byWeekday: [2, 4], end: { type: 'never' } } }, 'bike'),
     ev({ calendarId: 'job-2', title: 'Saturday sales', start: `${day(5)}T10:00`, end: `${day(5)}T16:00` }, 'bike-sat'),
     ev({ calendarId: 'job-3', title: 'Calculus tutoring', start: `${day(2)}T10:00`, end: `${day(2)}T12:00`, location: 'Library, room 204', recurrence: { freq: 'weekly', interval: 1, end: { type: 'never' } } }, 'tutor'),
-    ev({ calendarId: 'job-3', title: 'SAT prep group', start: `${day(6)}T15:00`, end: `${day(6)}T17:00`, recurrence: { freq: 'weekly', interval: 2, end: { type: 'never' } } }, 'tutor-sat'),
+    ev({ calendarId: 'job-3', title: 'SAT prep group', start: `${day(6)}T15:00`, end: `${day(6)}T17:00`, payRateId: 'test-prep', recurrence: { freq: 'weekly', interval: 2, end: { type: 'never' } } }, 'tutor-sat'),
     ev({ calendarId: 'personal', title: 'Gym', start: `${day(0)}T19:30`, end: `${day(0)}T20:30`, reminderMinutes: 30, recurrence: { freq: 'weekly', interval: 1, byWeekday: [1, 4], end: { type: 'never' } } }, 'gym'),
     ev({ calendarId: 'errands', title: 'Groceries', start: `${day(1)}T20:00`, end: `${day(1)}T21:00`, reminderMinutes: 30 }, 'groceries'),
     ev({ calendarId: 'errands', title: 'Laundry', start: `${day(6)}T10:00`, end: `${day(6)}T11:30`, reminderMinutes: 15 }, 'laundry'),

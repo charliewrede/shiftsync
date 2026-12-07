@@ -36,7 +36,7 @@ Juggling three part-time jobs means three separate schedules, none of which live
 | 💼 **All your jobs in one place** | A color-coded calendar for each job (plus Personal and Errands). Show/hide any of them. Double-click a calendar to show only that one. |
 | 🔁 **Repeating shifts** | Daily / weekly / monthly / yearly, every *N* weeks, specific weekdays, ending never / on a date / after *N* times. Edit or delete **this event**, **this and following**, or **all events**, just like Google Calendar. |
 | ⚠️ **Overlap warnings** | Double-booked shifts are outlined in red, listed in the sidebar, and flagged in the planner. |
-| 💵 **Hours & pay** | Weekly hours per job and estimated earnings if you add an hourly rate. |
+| 💵 **Hours & pay** | Weekly hours per job and estimated earnings. Each job can have **several pay rates** (e.g. $21/hr for tutoring, $31/hr for test prep), **flat per-shift pay**, or a **monthly stipend**. Pick the rate per shift and see the breakdown in the weekly review. |
 | ✨ **Sunday planner** | A 3-step weekly routine: **Shifts** (add or copy last week's) → **Errands** (auto-fit laundry, groceries, etc. into free time) → **Review** (hours, pay, overlaps, export). |
 | 🔔 **Reminders** | Notifications while the app is open, plus **phone-native alarms** via calendar export (see [how notifications work](#how-notifications-work)). |
 | 📱 **Works great on iPhone** | Installable to the Home Screen, works offline, and uses bottom sheets, a drawer and a floating “+” button on small screens. |
@@ -97,7 +97,7 @@ npm run dev          # http://localhost:5173
 - **FullCalendar 6** for the day/week/month/list grids and drag-and-drop
 - **Custom domain logic** (no date library): recurrence expansion, conflict detection, free-time search, iCalendar export
 - **vite-plugin-pwa / Workbox** for offline support and home-screen install
-- **Vitest** with 58 unit tests, run in a daylight-saving time zone so DST edge cases are exercised
+- **Vitest** with 63 unit tests, run in a daylight-saving time zone so DST edge cases are exercised
 - **GitHub Actions** for CI (typecheck → test → build) and automatic deploys to **GitHub Pages**
 
 ## Project structure
@@ -110,6 +110,7 @@ src/
 │   ├── recurrence.ts     #   RFC 5545 recurrence expansion
 │   ├── editing.ts        #   Create / edit / delete with "this / following / all"
 │   ├── planning.ts       #   Overlaps, weekly totals, free-slot search, chore scheduling
+│   ├── pay.ts            #   Pay rates, per-shift pay, stipends
 │   ├── ics.ts            #   iCalendar (.ics) export with alarms
 │   ├── notifications.ts  #   Reminder timing + browser notification wrapper
 │   ├── storage.ts        #   localStorage persistence, validation, backups

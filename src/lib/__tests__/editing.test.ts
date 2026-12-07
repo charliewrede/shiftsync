@@ -78,3 +78,18 @@ describe('shiftWallClock', () => {
     expect(shiftWallClock('2026-12-07T09:00', '2026-12-14T09:00', '2026-12-16T11:30')).toBe('2026-12-09T11:30');
   });
 });
+
+describe('pay rate on events', () => {
+  it('keeps, changes and clears the pay rate through edits', () => {
+    const shift = createEvent({ calendarId: 'job-1', title: 'Shift', start: '2026-12-07T09:00', end: '2026-12-07T12:00', allDay: false, reminderMinutes: null, payRateId: 'lead' }, NOW, 'p');
+    expect(draftFromEvent(shift).payRateId).toBe('lead');
+    const cleared = applyEdit([shift], 'p', null, { ...draftFromEvent(shift), payRateId: undefined }, 'this', NOW);
+    expect(cleared[0]!.payRateId).toBeUndefined();
+    const series = createEvent({ calendarId: 'job-1', title: 'S', start: '2026-12-07T09:00', end: '2026-12-07T12:00', allDay: false, reminderMinutes: null, recurrence: { freq: 'weekly', interval: 1, end: { type: 'never' } } }, NOW, 'sr');
+    const one = applyEdit([series], 'sr', '2026-12-14T09:00', { ...draftFromEvent(series, { start: '2026-12-14T09:00', end: '2026-12-14T12:00' }), payRateId: 'lead' }, 'this', NOW, ids);
+    const occs = expandAll(one, d('2026-12-07'), d('2026-12-22'));
+    expect(occs.map((o) => o.payRateId)).toEqual([undefined, 'lead', undefined]);
+    const all = applyEdit([series], 'sr', '2026-12-07T09:00', { ...draftFromEvent(series), payRateId: 'lead' }, 'all', NOW);
+    expect(all[0]!.payRateId).toBe('lead');
+  });
+});

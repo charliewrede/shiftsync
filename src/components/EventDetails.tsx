@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CalEvent, Calendar, Occurrence } from '../lib/types';
 import { formatDay, formatTime, parseLocal, addDays, toDateKey } from '../lib/dates';
 import { describeRecurrence } from '../lib/recurrence';
+import { describeRate, payRates, rateFor, shiftPay } from '../lib/pay';
 import { describeOffset } from '../lib/notifications';
 import { Icon } from './Modal';
 
@@ -27,7 +28,10 @@ export function whenText(o: Pick<Occurrence, 'start' | 'end' | 'allDay'>): strin
 }
 
 /** Google-style quick view shown when an event is clicked (bottom sheet on phones). */
+const usd = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n);
+
 export function EventDetails({ occurrence, event, calendar, anchor, conflictsWith, onEdit, onDelete, onDuplicate, onClose }: Props) {
+  const rate = rateFor(calendar, event.payRateId);
   const ref = useRef<HTMLDivElement>(null);
   const floating = Boolean(anchor) && window.innerWidth >= 760;
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -51,8 +55,15 @@ export function EventDetails({ occurrence, event, calendar, anchor, conflictsWit
       if (e.key === 'Escape') return onClose();
       const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select');
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'Delete' || e.key === 'Backspace') onDelete();
-      if (e.key === 'e') onEdit();
+      // preventDefault so the key isn't also typed into the editor's title box.
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        onDelete();
+      }
+      if (e.key === 'e') {
+        e.preventDefault();
+        onEdit();
+      }
     };
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('.fc-event, .modal-backdrop')) onClose();
@@ -128,6 +139,15 @@ export function EventDetails({ occurrence, event, calendar, anchor, conflictsWit
           <Icon name="calendar" size={18} />
           <span>{calendar?.name ?? 'Unknown calendar'}</span>
         </div>
+        {rate && !occurrence.allDay && (
+          <div className="details-row">
+            <Icon name="pay" size={18} />
+            <span>
+              {payRates(calendar).length > 1 && `${rate.name || 'Unnamed rate'} · `}
+              {describeRate(rate)} · ≈ {usd(shiftPay(rate, occurrence.start, occurrence.end))}
+            </span>
+          </div>
+        )}
       </div>
     </>
   );

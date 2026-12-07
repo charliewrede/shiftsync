@@ -2,8 +2,9 @@
  * Planning helpers: conflict detection, weekly totals, and free-time search
  * for auto-scheduling chores like laundry and groceries.
  */
-import type { Calendar, ChoreTemplate, Occurrence } from './types';
+import type { Calendar, ChoreTemplate, Occurrence, PayRate } from './types';
 import { addDays, addMinutes, formatLocal, minutesBetween, parseLocal, timeToMinutes } from './dates';
+import { rateFor, shiftPay, stipendPerMonth, stipendPerWeek } from './pay';
 
 export interface Conflict {
   a: Occurrence;
@@ -38,21 +39,57 @@ export function conflictKeys(conflicts: Conflict[]): Set<string> {
   return keys;
 }
 
+export interface RateTotal {
+  rate: PayRate;
+  minutes: number;
+  count: number;
+  earnings: number;
+}
+
 export interface CalendarTotal {
   calendar: Calendar;
   minutes: number;
   count: number;
-  /** Estimated pay, if the calendar has an hourly rate. */
+  /**
+   * Estimated pay for the period: the sum of each shift at its own rate, or
+   * for a stipend, the stipend prorated to the period's length.
+   */
   earnings?: number;
+  /** Per-rate breakdown (rate-based jobs only; rates with no shifts omitted). */
+  byRate?: RateTotal[];
+  /** Set for stipend jobs. */
+  stipend?: { perMonth: number; perWeek: number };
 }
 
-/** Scheduled time per calendar for the given occurrences (all-day events excluded). */
-export function totalsByCalendar(occurrences: Occurrence[], calendars: Calendar[]): CalendarTotal[] {
+/**
+ * Scheduled time and estimated pay per calendar for the given occurrences
+ * (all-day events excluded). `periodDays` is the length of the period the
+ * occurrences cover, used to prorate stipends (default: one week).
+ */
+export function totalsByCalendar(occurrences: Occurrence[], calendars: Calendar[], periodDays = 7): CalendarTotal[] {
   return calendars.map((calendar) => {
     const mine = occurrences.filter((o) => o.calendarId === calendar.id && !o.allDay);
     const minutes = mine.reduce((sum, o) => sum + minutesBetween(o.start, o.end), 0);
     const total: CalendarTotal = { calendar, minutes, count: mine.length };
-    if (calendar.kind === 'job' && calendar.hourlyRate) total.earnings = (minutes / 60) * calendar.hourlyRate;
+    const pay = calendar.kind === 'job' ? calendar.pay : undefined;
+    if (pay?.type === 'stipend' && pay.amount > 0) {
+      const perWeek = stipendPerWeek(pay);
+      total.stipend = { perMonth: stipendPerMonth(pay), perWeek };
+      total.earnings = (perWeek * periodDays) / 7;
+    } else if (pay?.type === 'rates' && pay.rates.length > 0) {
+      const byRate = new Map<string, RateTotal>();
+      for (const o of mine) {
+        const rate = rateFor(calendar, o.payRateId)!;
+        const t = byRate.get(rate.id) ?? { rate, minutes: 0, count: 0, earnings: 0 };
+        t.minutes += minutesBetween(o.start, o.end);
+        t.count += 1;
+        t.earnings += shiftPay(rate, o.start, o.end);
+        byRate.set(rate.id, t);
+      }
+      // Keep the order the rates are listed in.
+      total.byRate = pay.rates.map((r) => byRate.get(r.id)).filter((t): t is RateTotal => Boolean(t));
+      total.earnings = total.byRate.reduce((sum, t) => sum + t.earnings, 0);
+    }
     return total;
   });
 }

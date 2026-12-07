@@ -16,9 +16,28 @@ export interface Calendar {
   kind: 'job' | 'personal';
   /** Whether events from this calendar are shown. */
   visible: boolean;
-  /** Optional hourly pay rate, used for weekly earnings estimates (jobs only). */
-  hourlyRate?: number;
+  /** How this job pays, used for earnings estimates (jobs only). */
+  pay?: PayPlan;
 }
+
+/**
+ * One way a job pays. A job can have several, e.g. "Tutoring" at $21/hr and
+ * "Test prep" at $31/hr; each shift picks one (the first is the default).
+ */
+export interface PayRate {
+  id: string;
+  /** Shift type, e.g. "Tutoring", "Lead", "Overnight". */
+  name: string;
+  /** Dollars, per hour or per shift. */
+  amount: number;
+  per: 'hour' | 'shift';
+}
+
+export type PayPlan =
+  /** Paid per shift type: hourly and/or flat per-shift rates. */
+  | { type: 'rates'; rates: PayRate[] }
+  /** A fixed stipend/salary that doesn't depend on hours worked. */
+  | { type: 'stipend'; amount: number; period: 'month' | 'week' };
 
 export type Frequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
@@ -50,6 +69,8 @@ export interface CalEvent {
   notes?: string;
   /** Minutes before start to remind; `null` = no reminder. */
   reminderMinutes: number | null;
+  /** Which of the calendar's pay rates applies; missing = the first (default) rate. */
+  payRateId?: string;
   recurrence?: Recurrence;
   /** Occurrence starts (`YYYY-MM-DDTHH:mm`) removed from a recurring series. */
   exdates?: string[];
@@ -70,6 +91,7 @@ export interface Occurrence {
   end: string;
   allDay: boolean;
   isRecurring: boolean;
+  payRateId?: string;
 }
 
 export interface ChoreTemplate {

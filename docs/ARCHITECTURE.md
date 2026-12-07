@@ -52,7 +52,7 @@ Defined in [`src/lib/types.ts`](../src/lib/types.ts):
 ```ts
 AppState {
   version: 1
-  calendars: Calendar[]   // jobs + personal calendars: name, color, kind, visible, hourlyRate?
+  calendars: Calendar[]   // jobs + personal calendars: name, color, kind, visible, pay?
   events:    CalEvent[]   // the source of truth, one per one-off event or per repeating series
   settings:  Settings     // week start, reminders, Sunday prompt, errand window/buffer/templates
 }
@@ -109,7 +109,23 @@ If the user changed the repeat rule itself, “This event” isn't offered (it w
 [`src/lib/planning.ts`](../src/lib/planning.ts):
 
 - **`findConflicts`**: sort timed occurrences by start, then sweep; the inner loop stops as soon as the next start is past the current end. Touching events (one ends at 5:00, the next starts at 5:00) are not conflicts.
-- **`totalsByCalendar`**: minutes and estimated earnings per calendar.
+- **`totalsByCalendar`**: minutes and estimated earnings per calendar, with a per-rate breakdown.
+
+### Pay
+
+Jobs pay in different ways, so a calendar's `pay` is a small union ([`src/lib/pay.ts`](../src/lib/pay.ts)):
+
+```ts
+type PayPlan =
+  | { type: 'rates'; rates: PayRate[] }                      // shift types
+  | { type: 'stipend'; amount: number; period: 'month' | 'week' };
+interface PayRate { id: string; name: string; amount: number; per: 'hour' | 'shift' }
+```
+
+- Each event may carry a `payRateId`. A missing or stale id (e.g. the rate was deleted) falls back to the first rate, so totals never silently drop a shift.
+- Occurrences carry `payRateId` too, so "this event" exceptions can be paid differently from the rest of their series.
+- A stipend doesn't depend on hours. It is spread evenly over the year (monthly × 12 ÷ 52 per week) and prorated to the period being totalled. The review also shows the effective hourly rate (weekly stipend ÷ hours worked).
+- Older saved data with a single `hourlyRate` is migrated in `normalizeState` to a one-rate plan, so updates never require re-entering anything.
 - **`findFreeSlot`**: build busy intervals (each padded by the buffer), merge them, and walk each day's window for the first gap that fits, snapping starts to 15 minutes and never earlier than *now*. An optional `preferDays` predicate is tried first, with a fallback pass over all days.
 - **`autoScheduleChores`**: places chores one by one, adding each to the busy list, and prefers days that don't already have a chore from this batch, so laundry and groceries don't all land on Monday.
 - **`commonTimes`**: most-used start/end pairs per calendar, used for the editor's one-tap “recent times” chips.

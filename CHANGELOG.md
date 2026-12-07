@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2026-12-07
+
+### Added
+- **Pay plans per job.** A job can have several named pay rates (e.g. "Tutoring" $21/hr and "Test prep" $31/hr), each per hour or a flat amount per shift, or a fixed **stipend** per month or week.
+- A **Pay rate** picker in the event editor (when a job has more than one rate) with a live "≈ $X this shift" estimate; pay is shown in event details.
+- The weekly review breaks earnings down by rate and shows a stipend's weekly value and effective hourly rate.
+- 5 new unit tests (63 total).
+
+### Changed
+- The single `hourlyRate` on a calendar is replaced by `pay`. Existing data is migrated automatically on load (the old rate becomes a "Standard" hourly rate), so nothing needs to be re-entered.
+
+### Fixed
+- Pressing <kbd>e</kbd> on an open event no longer types an extra "e" into the editor's title.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added

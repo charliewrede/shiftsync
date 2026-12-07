@@ -78,7 +78,12 @@ export function Sidebar(p: Props) {
                 <span className="dot" style={{ background: t.calendar.color }} />
                 <span className="cal-name">{t.calendar.name}</span>
                 <span className="num">{formatDuration(t.minutes)}</span>
-                {t.earnings !== undefined && <span className="num muted">{money.format(t.earnings)}</span>}
+                {t.earnings !== undefined && (
+                  <span className="num muted" title={t.stipend ? `${money.format(t.stipend.perMonth)}/month stipend, spread across the year` : t.byRate && t.byRate.length > 1 ? t.byRate.map((r) => `${r.rate.name}: ${formatDuration(r.minutes)} · ${money.format(r.earnings)}`).join('\n') : undefined}>
+                    {t.stipend ? '~' : ''}
+                    {money.format(t.earnings)}
+                  </span>
+                )}
               </li>
             ))}
             <li className="total-row">
