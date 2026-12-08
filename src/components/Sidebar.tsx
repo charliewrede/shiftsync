@@ -62,7 +62,7 @@ export function Sidebar(p: Props) {
                   {c.visible && <Icon name="check" size={14} />}
                 </span>
                 <span className="cal-name">{c.name}</span>
-                {c.kind === 'job' && <span className="tag">job</span>}
+                {c.kind === 'job' && <span className="tag" title={c.remote ? 'Remote job: overlapping personal events and errands aren’t flagged' : undefined}>{c.remote ? 'remote' : 'job'}</span>}
               </label>
             </li>
           ))}

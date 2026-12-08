@@ -130,6 +130,7 @@ ShiftSync can notify you while it's open. For reminders when it's closed, it han
 
 - The sidebar shows the **current week's hours per job**, estimated **pay**, and the **total**.
 - Overlapping events are **outlined in red** on the calendar and listed in the sidebar. Click an item to jump to it.
+- **Remote jobs:** in **Settings → Calendars**, set a job's **Work location** to **Remote**. A remote shift can then overlap personal events and errands (like laundry, or waiting for a delivery) without being flagged. If it overlaps **another job**, remote or in person, it's still flagged. In-person jobs are flagged whenever they overlap anything. Remote jobs show a **REMOTE** tag in the sidebar.
 
 **Setting up pay.** In **Settings → Calendars**, each job has a **Pay** option:
 

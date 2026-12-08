@@ -18,6 +18,12 @@ export interface Calendar {
   visible: boolean;
   /** How this job pays, used for earnings estimates (jobs only). */
   pay?: PayPlan;
+  /**
+   * Worked remotely (jobs only). A remote shift may overlap personal events
+   * and errands without being flagged; overlapping another job still counts.
+   * Missing = in person.
+   */
+  remote?: boolean;
 }
 
 /**

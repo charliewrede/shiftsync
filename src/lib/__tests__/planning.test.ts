@@ -27,6 +27,28 @@ describe('findConflicts', () => {
     expect([...conflictKeys(conflicts)].sort()).toEqual(['A::2026-12-07T09:00', 'B::2026-12-07T12:00']);
   });
 
+  it('ignores a remote job overlapping personal events, but not another job', () => {
+    const cals: Calendar[] = [
+      { id: 'job-1', name: 'Untapped (remote)', color: '#000', kind: 'job', visible: true, remote: true },
+      { id: 'job-2', name: 'Cafe', color: '#000', kind: 'job', visible: true },
+      { id: 'job-3', name: 'Tutoring (remote)', color: '#000', kind: 'job', visible: true, remote: true },
+      { id: 'errands', name: 'Errands', color: '#000', kind: 'personal', visible: true },
+    ];
+    const remoteShift = occ('2026-12-07T09:00', '2026-12-07T13:00', 'job-1', 'Remote');
+    const laundry = occ('2026-12-07T10:00', '2026-12-07T11:30', 'errands', 'Laundry');
+    expect(findConflicts([remoteShift, laundry], cals)).toHaveLength(0);
+    // Without calendars, every overlap counts (old behaviour).
+    expect(findConflicts([remoteShift, laundry])).toHaveLength(1);
+
+    const cafe = occ('2026-12-07T12:00', '2026-12-07T16:00', 'job-2', 'Cafe');
+    const otherRemote = occ('2026-12-07T12:30', '2026-12-07T13:30', 'job-3', 'Other remote');
+    const pairs = findConflicts([remoteShift, laundry, cafe, otherRemote], cals).map((c) => [c.a.title, c.b.title].sort().join(' + '));
+    expect(pairs.sort()).toEqual(['Cafe + Other remote', 'Cafe + Remote', 'Other remote + Remote']);
+
+    // An in-person job overlapping an errand is still a conflict.
+    expect(findConflicts([cafe, occ('2026-12-07T15:00', '2026-12-07T15:30', 'errands', 'Groceries')], cals)).toHaveLength(1);
+  });
+
   it('detects an event fully inside another', () => {
     const list = [occ('2026-12-07T09:00', '2026-12-07T17:00', 'job-1', 'A'), occ('2026-12-07T10:00', '2026-12-07T11:00', 'job-2', 'B'), occ('2026-12-07T12:00', '2026-12-07T13:00', 'job-3', 'C')];
     expect(findConflicts(list)).toHaveLength(2);

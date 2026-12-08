@@ -55,7 +55,7 @@ function CalendarsTab({ store }: { store: Store }) {
   const { calendars, events } = store.state;
   return (
     <div>
-      <p className="muted">Rename your jobs, pick colors, and set how each job pays to see weekly pay estimates.</p>
+      <p className="muted">Rename your jobs, pick colors, mark remote jobs, and set how each job pays to see weekly pay estimates.</p>
       <ul className="calendar-editor">
         {calendars.map((c) => {
           const count = events.filter((e) => e.calendarId === c.id).length;
@@ -80,6 +80,16 @@ function CalendarsTab({ store }: { store: Store }) {
                 <Icon name="trash" size={18} />
               </button>
               </div>
+              {c.kind === 'job' && (
+                <label className="field inline job-location">
+                  <span>Work location</span>
+                  <select value={c.remote ? 'remote' : 'in-person'} aria-label={`Where you work ${c.name}`} onChange={(e) => store.updateCalendar(c.id, { remote: e.target.value === 'remote' ? true : undefined })}>
+                    <option value="in-person">In person</option>
+                    <option value="remote">Remote</option>
+                  </select>
+                  <span className="muted small">{c.remote ? 'Can overlap personal events and errands; overlapping another job is still flagged.' : 'Any overlap is flagged.'}</span>
+                </label>
+              )}
               {c.kind === 'job' && <PayEditor calendar={c} onChange={(pay) => store.updateCalendar(c.id, { pay })} />}
             </li>
           );

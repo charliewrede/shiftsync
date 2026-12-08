@@ -132,6 +132,9 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .calendar-wrap { flex: 1; min-height: 0; padding: 0 8px 8px 0; }
 
+.job-location { flex-wrap: wrap; margin: 6px 0 0; }
+.job-location .muted { flex-basis: 100%; }
+
 /* ---------- sync ---------- */
 .sync-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; border-radius: 999px; }
 .sync-pill:hover { background: var(--primary-tonal); color: var(--text); }

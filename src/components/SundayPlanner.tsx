@@ -37,7 +37,7 @@ export function SundayPlanner(p: Props) {
   const personal = calendars.filter((c) => c.kind === 'personal');
 
   const occurrences = useMemo(() => expandAll(events, weekStart, addDays(weekStart, 7)), [events, weekStart]);
-  const conflicts = useMemo(() => findConflicts(occurrences), [occurrences]);
+  const conflicts = useMemo(() => findConflicts(occurrences, calendars), [occurrences, calendars]);
   const totals = useMemo(() => totalsByCalendar(occurrences, calendars), [occurrences, calendars]);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const color = (id: string) => calendars.find((c) => c.id === id)?.color ?? '#999';

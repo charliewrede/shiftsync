@@ -109,7 +109,7 @@ If the user changed the repeat rule itself, “This event” isn't offered (it w
 
 [`src/lib/planning.ts`](../src/lib/planning.ts):
 
-- **`findConflicts`**: sort timed occurrences by start, then sweep; the inner loop stops as soon as the next start is past the current end. Touching events (one ends at 5:00, the next starts at 5:00) are not conflicts.
+- **`findConflicts`**: sort timed occurrences by start, then sweep; the inner loop stops as soon as the next start is past the current end. Touching events (one ends at 5:00, the next starts at 5:00) are not conflicts. Given the calendars, it applies `isRealConflict`: a shift on a job marked `remote` doesn't conflict with personal events, but does with any other job.
 - **`totalsByCalendar`**: minutes and estimated earnings per calendar, with a per-rate breakdown.
 
 ### Pay
@@ -202,7 +202,7 @@ Optional; enabled when the build has `VITE_SYNC_URL` set. Pieces:
 ## Testing
 
 ```bash
-npm test          # 77 tests, < 1 s
+npm test          # 79 tests, < 1 s
 npm run typecheck # strict TS, noUncheckedIndexedAccess
 ```
 

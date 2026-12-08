@@ -27,6 +27,11 @@ describe('normalizeState', () => {
     expect(s.calendars[0]).toMatchObject({ name: 'Cafe', kind: 'job', visible: true });
   });
 
+  it('keeps the remote flag only when it is true', () => {
+    const s = normalizeState({ calendars: [{ id: 'a', name: 'Remote', kind: 'job', remote: true }, { id: 'b', name: 'Cafe', kind: 'job', remote: 'yes' }, { id: 'c', name: 'Old', kind: 'job' }] });
+    expect(s.calendars.map((c) => c.remote)).toEqual([true, undefined, undefined]);
+  });
+
   it('repairs a recurrence with bad values', () => {
     const s = normalizeState({
       calendars: [{ id: 'a', name: 'Cafe' }],

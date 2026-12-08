@@ -77,13 +77,13 @@ export default function App() {
   const calendarById = useMemo(() => new Map(calendars.map((c) => [c.id, c])), [calendars]);
   const visibleEvents = useMemo(() => events.filter((e) => visibleIds.has(e.calendarId)), [events, visibleIds]);
   const occurrences = useMemo(() => expandAll(visibleEvents, range.start, range.end), [visibleEvents, range]);
-  const conflicts = useMemo(() => findConflicts(occurrences), [occurrences]);
+  const conflicts = useMemo(() => findConflicts(occurrences, calendars), [occurrences, calendars]);
   const conflicted = useMemo(() => conflictKeys(conflicts), [conflicts]);
 
   const weekStart = useMemo(() => startOfWeek(currentDate, settings.weekStartsOn), [currentDate, settings.weekStartsOn]);
   const weekOccurrences = useMemo(() => expandAll(events, weekStart, addDays(weekStart, 7)), [events, weekStart]);
   const weekTotals = useMemo(() => totalsByCalendar(weekOccurrences, calendars), [weekOccurrences, calendars]);
-  const weekConflicts = useMemo(() => findConflicts(weekOccurrences.filter((o) => visibleIds.has(o.calendarId))), [weekOccurrences, visibleIds]);
+  const weekConflicts = useMemo(() => findConflicts(weekOccurrences.filter((o) => visibleIds.has(o.calendarId)), calendars), [weekOccurrences, visibleIds, calendars]);
 
   const busyDays = useMemo(() => {
     const first = startOfWeek(parseLocal(miniMonthKey), settings.weekStartsOn);

@@ -56,6 +56,7 @@ function normalizeCalendar(raw: unknown, i: number): Calendar | null {
     kind: raw.kind === 'job' ? 'job' : 'personal',
     visible: raw.visible !== false,
   };
+  if (raw.remote === true) cal.remote = true;
   const pay = normalizePay(raw.pay);
   if (pay) cal.pay = pay;
   // Before pay plans, a job had a single `hourlyRate`.

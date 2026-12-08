@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0] - 2026-12-08
+
+### Added
+- **Remote jobs.** Each job has a **Work location** (In person / Remote) in **Settings → Calendars**. A remote shift can overlap personal events and errands without being flagged as an overlap; overlapping another job is still flagged. Remote jobs show a "remote" tag in the sidebar.
+- 2 new unit tests (79 total).
+
 ## [1.2.0] - 2026-12-07
 
 ### Added

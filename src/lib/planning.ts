@@ -13,8 +13,25 @@ export interface Conflict {
   overlapMinutes: number;
 }
 
-/** Every pair of timed (non all-day) occurrences that overlap. */
-export function findConflicts(occurrences: Occurrence[]): Conflict[] {
+/**
+ * Whether two overlapping occurrences are a real conflict. A remote job's
+ * shift can overlap personal events and errands (you can be home for the
+ * plumber while working), but never another job. In-person jobs and personal
+ * events conflict with anything.
+ */
+export function isRealConflict(a: Occurrence, b: Occurrence, calendarsById: Map<string, Calendar>): boolean {
+  const ca = calendarsById.get(a.calendarId);
+  const cb = calendarsById.get(b.calendarId);
+  const remoteOverPersonal = (x?: Calendar, y?: Calendar) => x?.kind === 'job' && x.remote === true && y?.kind !== 'job';
+  return !(remoteOverPersonal(ca, cb) || remoteOverPersonal(cb, ca));
+}
+
+/**
+ * Every pair of timed (non all-day) occurrences that overlap. Pass the
+ * calendars to apply the remote-job rule (see `isRealConflict`).
+ */
+export function findConflicts(occurrences: Occurrence[], calendars: Calendar[] = []): Conflict[] {
+  const byId = new Map(calendars.map((c) => [c.id, c]));
   const timed = occurrences.filter((o) => !o.allDay).sort((x, y) => (x.start < y.start ? -1 : x.start > y.start ? 1 : 0));
   const out: Conflict[] = [];
   for (let i = 0; i < timed.length; i++) {
@@ -22,6 +39,7 @@ export function findConflicts(occurrences: Occurrence[]): Conflict[] {
     for (let j = i + 1; j < timed.length; j++) {
       const b = timed[j]!;
       if (b.start >= a.end) break; // sorted by start: nothing later can overlap `a`
+      if (byId.size && !isRealConflict(a, b, byId)) continue;
       const end = a.end < b.end ? a.end : b.end;
       out.push({ a, b, overlapMinutes: minutesBetween(b.start, end) });
     }
