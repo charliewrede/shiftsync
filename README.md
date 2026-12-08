@@ -39,9 +39,10 @@ Juggling three part-time jobs means three separate schedules, none of which live
 | 💵 **Hours & pay** | Weekly hours per job and estimated earnings. Each job can have **several pay rates** (e.g. $21/hr for tutoring, $31/hr for test prep), **flat per-shift pay**, or a **monthly stipend**. Pick the rate per shift and see the breakdown in the weekly review. |
 | ✨ **Sunday planner** | A 3-step weekly routine: **Shifts** (add or copy last week's) → **Errands** (auto-fit laundry, groceries, etc. into free time) → **Review** (hours, pay, overlaps, export). |
 | 🔔 **Reminders** | Notifications while the app is open, plus **phone-native alarms** via calendar export (see [how notifications work](#how-notifications-work)). |
+| 🔄 **Sync across devices** | Link your iPhone and computer with a private sync code: no account. Changes show up in seconds, work offline, and are **end-to-end encrypted**. |
 | 📱 **Works great on iPhone** | Installable to the Home Screen, works offline, and uses bottom sheets, a drawer and a floating “+” button on small screens. |
 | 🌙 **Dark mode** | Follows your system setting. |
-| 🔒 **Private by design** | No account, no server, no tracking. Your schedule never leaves your device unless you export it. |
+| 🔒 **Private by design** | No account, no tracking. Without sync, your schedule never leaves your device. With sync, the server only stores data encrypted on your device. |
 
 <table>
 <tr>
@@ -69,7 +70,7 @@ Details and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#notification
 
 ### Use it
 
-Open **<https://charliewrede.github.io/shiftsync/>**. On iPhone, tap **Share → Add to Home Screen** to install it like an app. The [User Guide](docs/USER_GUIDE.md) walks through setup, the Sunday planner, and getting reminders on your phone.
+Open **<https://charliewrede.github.io/shiftsync/>**. On iPhone, tap **Share → Add to Home Screen** to install it like an app; on a Mac, use Safari's **File → Add to Dock**. Then turn on **Settings → Sync** to keep them in sync. The [User Guide](docs/USER_GUIDE.md) walks through setup, the Sunday planner, and getting reminders on your phone.
 
 ### Run it locally
 
@@ -91,13 +92,27 @@ npm run dev          # http://localhost:5173
 | `npm run preview` | Serve the production build locally |
 | `npm run icons` | Regenerate the PNG app icons from code |
 
+#### Sync server (optional)
+
+Sync needs the tiny Cloudflare Worker in [`worker/`](worker) (free plan):
+
+```bash
+cd worker
+npm install
+npx wrangler login         # free Cloudflare account
+npx wrangler deploy        # prints https://shiftsync-sync.<you>.workers.dev
+```
+
+Then build the app with `VITE_SYNC_URL` set to that URL (for GitHub Pages, set the repository variable `SYNC_URL`). Add your site's origin to `ALLOWED_ORIGINS` in `worker/wrangler.toml`. For local development, run `npx wrangler dev` in `worker/` and start the app with `VITE_SYNC_URL=http://127.0.0.1:8787 npm run dev`.
+
 ## Tech stack
 
 - **React 19 + TypeScript (strict)**, bundled with **Vite**
 - **FullCalendar 6** for the day/week/month/list grids and drag-and-drop
 - **Custom domain logic** (no date library): recurrence expansion, conflict detection, free-time search, iCalendar export
 - **vite-plugin-pwa / Workbox** for offline support and home-screen install
-- **Vitest** with 63 unit tests, run in a daylight-saving time zone so DST edge cases are exercised
+- **Cloudflare Workers + Durable Objects** for optional end-to-end encrypted sync (Web Crypto AES-GCM, HKDF)
+- **Vitest** with 77 unit tests, run in a daylight-saving time zone so DST edge cases are exercised
 - **GitHub Actions** for CI (typecheck → test → build) and automatic deploys to **GitHub Pages**
 
 ## Project structure
@@ -114,26 +129,30 @@ src/
 │   ├── ics.ts            #   iCalendar (.ics) export with alarms
 │   ├── notifications.ts  #   Reminder timing + browser notification wrapper
 │   ├── storage.ts        #   localStorage persistence, validation, backups
+│   ├── sync.ts           #   Sync codes, encryption, change tracking, merge
+│   ├── syncApi.ts        #   Sync server client
 │   ├── sample.ts         #   Demo data
 │   └── __tests__/        #   Vitest suites
 ├── state/useStore.ts     # App state, persistence, cross-tab sync, undo
+├── state/useSync.ts      # Device sync engine (push, poll, merge)
 ├── hooks/                # useReminders, useMediaQuery
 ├── components/           # Header, Sidebar, EventEditor, SundayPlanner, ExportDialog, …
 ├── App.tsx               # Wires FullCalendar, dialogs, shortcuts together
 └── styles.css            # Google Calendar–inspired theme, dark mode, mobile layout
+worker/                   # Optional sync server (Cloudflare Worker + Durable Objects)
 ```
 
 Design decisions (floating local time, RFC 5545 semantics, why no backend, and so on) are written up in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Privacy
 
-ShiftSync stores data only in your browser's `localStorage` on your own device. Nothing is sent anywhere: no analytics, no cookies, no third-party requests. To move data between devices, use **Settings → Data → Download backup** and restore it on the other device. Backup and `.ics` files are git-ignored so they can't be committed by accident.
+ShiftSync stores data in your browser's `localStorage` on your own device: no analytics, no cookies, no tracking. If you turn on sync, your schedule is encrypted on the device (AES-GCM, with a key derived from your sync code) before it's sent to the sync server, which can't read it; the code itself is never sent. Without sync, nothing leaves your device. Backup and `.ics` files are git-ignored so they can't be committed by accident.
 
 ## Roadmap
 
 - [ ] Import `.ics` files / subscribe to calendar feeds from scheduling apps (When I Work, Homebase, 7shifts)
 - [ ] Optional push notifications via a tiny serverless worker
-- [ ] Optional encrypted sync between devices
+- [x] Optional encrypted sync between devices
 - [ ] Mileage/tips tracking per job
 - [ ] Shift swap notes and coworker contacts
 

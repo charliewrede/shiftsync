@@ -9,22 +9,26 @@ import { notificationsSupported, requestNotificationPermission, showSystemNotifi
 import { REMINDER_OPTIONS } from './EventEditor';
 import { describeOffset } from '../lib/notifications';
 import { Icon, Modal } from './Modal';
+import type { Sync } from '../state/useSync';
+import { SyncSettings } from './SyncSettings';
 
-export type SettingsTab = 'calendars' | 'notifications' | 'chores' | 'data';
+export type SettingsTab = 'calendars' | 'notifications' | 'chores' | 'sync' | 'data';
 
 interface Props {
   store: Store;
+  sync: Sync;
   initialTab?: SettingsTab;
   onClose: () => void;
   notify: (message: string, detail?: string) => void;
 }
 
-export function SettingsDialog({ store, initialTab = 'calendars', onClose, notify }: Props) {
+export function SettingsDialog({ store, sync, initialTab = 'calendars', onClose, notify }: Props) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const tabs: [SettingsTab, string][] = [
     ['calendars', 'Calendars'],
     ['notifications', 'Reminders'],
     ['chores', 'Errands'],
+    ['sync', 'Sync'],
     ['data', 'Data'],
   ];
   return (
@@ -40,7 +44,8 @@ export function SettingsDialog({ store, initialTab = 'calendars', onClose, notif
         {tab === 'calendars' && <CalendarsTab store={store} />}
         {tab === 'notifications' && <RemindersTab store={store} notify={notify} />}
         {tab === 'chores' && <ChoresTab store={store} />}
-        {tab === 'data' && <DataTab store={store} notify={notify} onClose={onClose} />}
+        {tab === 'sync' && <SyncSettings sync={sync} hasData={store.state.events.length > 0} notify={notify} />}
+        {tab === 'data' && <DataTab store={store} synced={!!sync.code} notify={notify} onClose={onClose} />}
       </div>
     </Modal>
   );
@@ -303,7 +308,7 @@ function ChoresTab({ store }: { store: Store }) {
   );
 }
 
-function DataTab({ store, notify, onClose }: { store: Store; notify: Props['notify']; onClose: () => void }) {
+function DataTab({ store, synced, notify, onClose }: { store: Store; synced: boolean; notify: Props['notify']; onClose: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const download = () => {
     const blob = new Blob([serializeBackup(store.state)], { type: 'application/json' });
@@ -328,10 +333,11 @@ function DataTab({ store, notify, onClose }: { store: Store; notify: Props['noti
   return (
     <div className="settings-stack">
       <section>
-        <h3>Your data stays on this device</h3>
+        <h3>Backups</h3>
         <p className="muted small">
-          ShiftSync has no account or server. Everything is saved in this browser only. To move your schedule to another device (e.g. laptop → iPhone), download a
-          backup here and restore it there.
+          {synced
+            ? 'Sync is on, so your devices share one schedule (encrypted on the sync server). A backup file is still a good idea before big changes.'
+            : 'Your schedule is saved on this device. To use it on your iPhone and computer, turn on Sync. You can also download a backup file and restore it elsewhere.'}
         </p>
         <div className="button-row">
           <button type="button" className="btn btn-outline" onClick={download}>
@@ -365,7 +371,7 @@ function DataTab({ store, notify, onClose }: { store: Store; notify: Props['noti
           type="button"
           className="btn btn-danger"
           onClick={() => {
-            if (!confirm('Delete all calendars, events and settings on this device? Download a backup first if you want to keep them.')) return;
+            if (!confirm(synced ? 'Delete all calendars, events and settings on this device and unlink it from sync? Your other devices keep their copy.' : 'Delete all calendars, events and settings on this device? Download a backup first if you want to keep them.')) return;
             // Only remove ShiftSync's keys: GitHub Pages sites of one user share an origin.
             Object.keys(localStorage)
               .filter((k) => k.startsWith('shiftsync:'))

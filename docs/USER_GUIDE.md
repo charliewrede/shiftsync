@@ -11,7 +11,7 @@ Everything you need to use ShiftSync day to day. If you just want to try it, ope
 - [7. Getting reminders on your iPhone](#7-getting-reminders-on-your-iphone)
 - [8. Hours, pay and overlaps](#8-hours-pay-and-overlaps)
 - [9. Calendars, colors and settings](#9-calendars-colors-and-settings)
-- [10. Backups and moving between devices](#10-backups-and-moving-between-devices)
+- [10. Sync between your iPhone and computer](#10-sync-between-your-iphone-and-computer)
 - [11. Keyboard shortcuts](#11-keyboard-shortcuts)
 - [12. Troubleshooting & FAQ](#12-troubleshooting--faq)
 
@@ -23,7 +23,11 @@ Everything you need to use ShiftSync day to day. If you just want to try it, ope
 2. Tap the **Share** button (square with an arrow), then **Add to Home Screen** → **Add**.
 3. Open ShiftSync from your Home Screen. It runs full-screen like an app and works offline.
 
-> On a Mac or PC, any modern browser works. In Chrome/Edge you can also click the install icon in the address bar.
+**On a Mac:** open the link in Safari and choose **File → Add to Dock** (macOS Sonoma or later). ShiftSync then opens as its own app from the Dock or Launchpad. In Chrome or Edge, click the install icon in the address bar.
+
+To use the same schedule on both, turn on [sync](#10-sync-between-your-iphone-and-computer).
+
+**Updates install themselves.** When a new version is published, ShiftSync downloads it in the background the next time you open it, and switches over by itself. If you keep it open all the time, quit and reopen it now and then (on iPhone, swipe it away in the app switcher). Your events are never touched by an update.
 
 ## 2. First-time setup
 
@@ -32,6 +36,8 @@ The welcome screen asks for:
 - **Your three job names**, e.g. “Coffee Shop”, “Warehouse”, “Dog Walking”. Each gets its own color.
 - **Hourly rates** (optional), only used to estimate weekly pay. If a job pays different rates for different shifts, or pays a stipend, set that up afterwards in **Settings → Calendars** (see [Hours, pay and overlaps](#8-hours-pay-and-overlaps)).
 - **When to remind you to plan your week** (Sundays at 6:00 PM by default).
+
+Already use ShiftSync on another device? Tap **Link it with a sync code** at the bottom instead, and type the code from that device's **Settings → Sync**. Your schedule loads and the two stay in sync.
 
 You also get two personal calendars: **Personal** and **Errands & chores**. You can rename, recolor, add or remove calendars anytime in **Settings → Calendars**.
 
@@ -150,15 +156,28 @@ Open **Settings** (gear icon; on iPhone it's at the bottom of the ☰ menu):
 
 Click a calendar's checkbox in the sidebar to show/hide it. **Double-click** a calendar name to show only that one.
 
-## 10. Backups and moving between devices
+## 10. Sync between your iPhone and computer
 
-ShiftSync has no account. Your data lives in the browser on each device. To move it (say, from your laptop to your iPhone):
+Sync keeps one schedule on all your devices. There's no account: devices are linked with a private **sync code**.
 
-1. On the first device: **Settings → Data → Download backup** (a `.json` file).
-2. Send the file to the other device (AirDrop, email to yourself, iCloud Drive…).
-3. On the other device: **Settings → Data → Restore from backup…** and pick the file.
+1. On the device that has your schedule (say your Mac): **Settings → Sync → Turn on sync**. You'll see a code like `7KQM-2XPA-9DFE-HT4W-R3NB`.
+2. On the other device (your iPhone, from the Home Screen app): **Settings → Sync → I have a sync code**, type the code, and tap **Link this device**. On a brand-new install you can do this from the welcome screen instead.
 
-> Clearing Safari's website data, or not opening a Home Screen web app for a long time, can remove its stored data. Download a backup every so often.
+That's it. Changes appear on the other device within a few seconds while it's open, and right away when you switch back to it. Offline? Keep using ShiftSync; changes sync when you're back online. If you edit different shifts on two devices while offline, both edits are kept. If you edit the *same* shift on both, the later edit wins.
+
+The sidebar shows the sync status (“Synced just now”, “Offline · will sync later”). Tap it to open sync settings.
+
+**Privacy.** Your schedule is encrypted on your device with the sync code before it's uploaded, so the sync server stores only scrambled data it can't read. The code itself never leaves your devices. Anyone who has the code can see and change your schedule, so share it only with your own devices.
+
+**Turning it off.** *Turn off on this device* stops syncing here and leaves everything else alone. *Turn off everywhere* deletes the server copy and unlinks every device. Each device keeps its own copy of your schedule either way. A synced schedule that nobody opens for a year is deleted from the server automatically.
+
+> Safari and the Home Screen app keep separate data. Link the copy you actually use, which is usually the Home Screen app.
+
+### Backups
+
+**Settings → Data → Download backup** saves everything as a `.json` file, and **Restore from backup…** loads one. It's worth keeping one before big changes. Backups also work as a manual way to move data without sync.
+
+> Clearing Safari's website data, or not opening a Home Screen web app for a long time, can remove its stored data. With sync on, your other devices and the server still have a copy.
 
 ## 11. Keyboard shortcuts
 
@@ -188,10 +207,16 @@ You imported **Everything** more than once. Delete the ShiftSync calendar on you
 No. Updates replace only the app's code, not your data, which stays in your browser on your device. The next time you open or reload ShiftSync you get the new version with all your events. When an update changes how data is stored, ShiftSync converts your existing data automatically.
 
 **My data disappeared.**
-Data is per browser and per device. Safari in a tab and the Home Screen app don't share storage, and clearing website data erases it. Restore from a backup.
+Data is per browser and per device. Safari in a tab and the Home Screen app don't share storage, and clearing website data erases it. If sync was on, link the device again with your sync code; otherwise restore from a backup.
+
+**Sync says “Sync problem”.**
+Tap **Sync now** in **Settings → Sync**. If it keeps failing, the message underneath says why. ShiftSync keeps working and saves everything on the device in the meantime.
+
+**I lost my sync code.**
+Open **Settings → Sync** on any device that's still linked; the code is shown there.
 
 **Can other people see my schedule?**
-No. Nothing is uploaded anywhere. The public GitHub repository contains only the app's code.
+No. Without sync, nothing is uploaded anywhere. With sync, the server stores only encrypted data that can't be read without your sync code. The public GitHub repository contains only the app's code.
 
 **Does it handle daylight saving time?**
 Yes. Times are stored as local wall-clock times, so a 9:00 AM shift stays at 9:00 AM all year.

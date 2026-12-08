@@ -11,6 +11,7 @@ This document explains how ShiftSync is put together and why. It's meant for dev
 - [Notifications](#notifications)
 - [Calendar export (.ics)](#calendar-export-ics)
 - [State & persistence](#state--persistence)
+- [Sync between devices](#sync-between-devices)
 - [UI layer](#ui-layer)
 - [PWA & offline](#pwa--offline)
 - [Testing](#testing)
@@ -43,7 +44,7 @@ This document explains how ShiftSync is put together and why. It's meant for dev
 
 The key structural choice: **all domain logic lives in `src/lib` as pure functions over plain data**. React components only collect input and render results. That makes the tricky parts (recurrence, DST, splitting a series, finding free time) easy to unit-test without a browser.
 
-There is **no backend**. See [Notifications](#notifications) for what that costs and how the app compensates.
+There is **no application backend**: the app works fully offline on one device. The only server is an optional, tiny [sync relay](#sync-between-devices) that stores end-to-end encrypted blobs; without it configured, the sync UI is hidden.
 
 ## Data model
 
@@ -161,6 +162,31 @@ ShiftSync is deliberately server-free (no accounts, no hosting cost, no personal
 - **Namespacing:** all keys start with `shiftsync:`. “Erase everything” removes only those keys, because every GitHub Pages site under one account shares an origin and therefore a `localStorage`.
 - **Schema version:** `version: 1` is stored so future migrations have a hook.
 
+## Sync between devices
+
+Optional; enabled when the build has `VITE_SYNC_URL` set. Pieces:
+
+| File | Role |
+|---|---|
+| [`src/lib/sync.ts`](../src/lib/sync.ts) | Pure logic: sync codes, key derivation, encryption, change tracking, merge. Unit-tested. |
+| [`src/lib/syncApi.ts`](../src/lib/syncApi.ts) | `fetch` wrapper for the server's three endpoints. |
+| [`src/state/useSync.ts`](../src/state/useSync.ts) | The engine: tracks local changes, pushes, polls, merges, applies. |
+| [`worker/`](../worker) | The server: a Cloudflare Worker with one SQLite-backed Durable Object per sync space (free plan). |
+
+**Codes and encryption.** A sync code is 20 Crockford-base32 characters (100 random bits). HKDF-SHA-256 derives two independent values from it: a 256-bit **space id** (the URL path on the server) and an **AES-GCM key**. Every upload is encrypted on the device, so the server only ever sees `{ rev, data: <base64 ciphertext> }`, and the code itself is never transmitted.
+
+**Change tracking without touching the data model.** Sync keeps its own metadata in `localStorage` (`shiftsync:sync`): a timestamp per item (`cal:<id>`, `ev:<id>`, `settings`) and a tombstone per deleted item. The engine diffs the previous and next `AppState` after each change (`trackChanges`) to update them, so `useStore`, the editors and `normalizeState` don't know sync exists, and existing data needs no migration. Turning sync on stamps every existing item.
+
+**Merging.** `mergeDocs` picks, per item, the side with the most recent change; a tombstone beats an edit only if it's newer. Exact ties go to the server copy, so every device converges. Settings merge as one unit, except per-device fields (`notificationsEnabled`, `lastExportAt`). The result goes through `normalizeState`, which also drops events whose calendar was deleted elsewhere. Tombstones are kept for 180 days.
+
+**Protocol.** The server is a compare-and-set register: `PUT {baseRev, data}` succeeds only if `baseRev` is still current (Durable Objects serialize requests per space, so this is race-free); otherwise it returns `409`, and the client fetches, merges and retries. `GET ?rev=N` answers `{unchanged: true}` when nothing changed, which keeps polling cheap.
+
+**Timing.** Local changes push ~0.8 s after they happen. While the app is visible it polls every 5 s, and it syncs immediately on focus, `visibilitychange` and `online`. A page closed before pushing leaves `dirty: true` in the metadata and pushes on next launch. Polling (rather than WebSockets) was chosen because iOS suspends background web apps anyway and polling recovers trivially.
+
+**Joining.** Joining from the welcome screen replaces the device's (empty) data with the space's. Joining from Settings merges, after dropping untouched starter calendars (`withoutPristineDefaults`) so they don't resurrect calendars the other device deleted. If the space has been deleted (*Turn off everywhere*), other devices notice the empty space on their next poll and unlink themselves, keeping their local copy.
+
+**Server hygiene.** Payloads are capped at 1.8 MB, CORS allows only the configured origins (`ALLOWED_ORIGINS` in `wrangler.toml`), and an alarm deletes a space a year after its last write.
+
 ## UI layer
 
 - **FullCalendar 6** renders the grids and handles drag/resize/select. ShiftSync feeds it pre-expanded occurrences (so recurrence semantics are ours, not the library's) and translates its callbacks into `editing.ts` calls, asking for a scope first when the event repeats.
@@ -176,21 +202,25 @@ ShiftSync is deliberately server-free (no accounts, no hosting cost, no personal
 ## Testing
 
 ```bash
-npm test          # 58 tests, < 1 s
+npm test          # 77 tests, < 1 s
 npm run typecheck # strict TS, noUncheckedIndexedAccess
 ```
 
 - Unit tests live in [`src/lib/__tests__`](../src/lib/__tests__) and cover recurrence (intervals, COUNT vs EXDATE, UNTIL, month-end, leap years, DST, overnight shifts), series editing (all three scopes, count splitting, drag across weekdays), planning, `.ics` output (escaping, folding, RRULE/EXDATE/VALARM, incremental export), storage validation and backups, reminder timing, and the Sunday-prompt rule.
 - **Tests run with `TZ=America/Denver`** (set in `vite.config.ts`), a zone that observes DST, and a guard test fails if that ever stops being true. Without it, DST bugs pass silently on CI machines running UTC.
+- Sync was tested end-to-end with two isolated Chrome profiles against `wrangler dev`: linking from the welcome screen, live edits, simultaneous offline edits on both devices, calendar deletion, reload, and *Turn off everywhere* unlinking the other device.
 - The UI was exercised end-to-end in Chrome (desktop, iPhone viewport, dark mode) during development: onboarding, create/persist/validate, delete-one + undo, views, search, planner, export file contents, and no console errors.
 
 ## Deployment
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push and PR: `npm ci` → typecheck → tests → build. On `main`, the build (with `BASE_PATH=/<repo>/`) is uploaded and deployed to **GitHub Pages**. Vite's `base` is driven by `BASE_PATH`, so local dev serves from `/`.
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push and PR: `npm ci` → typecheck → tests → build. On `main`, the build (with `BASE_PATH=/<repo>/`) is uploaded and deployed to **GitHub Pages**. Vite's `base` is driven by `BASE_PATH`, so local dev serves from `/`. The repository variable `SYNC_URL` is passed to the build as `VITE_SYNC_URL`.
+
+The sync server is deployed separately from [`worker/`](../worker): `npm install`, `npx wrangler login`, `npx wrangler deploy`. Then set `SYNC_URL` (Settings → Secrets and variables → Actions → Variables) to the printed `*.workers.dev` URL and re-run the workflow.
 
 ## Known limitations
 
-- Data is per device/browser; there's no sync (backups bridge this manually).
+- Sync merges per item (a whole event or calendar), not per field: if the same shift is edited on two offline devices, the later edit replaces the earlier one entirely.
+- Sync relies on device clocks to order edits; a device whose clock is far off could win or lose conflicts it shouldn't.
 - Notifications from the app itself require it to be open; closed-app reminders depend on the calendar export.
 - `.ics` re-imports can't remove events; use a dedicated phone calendar and re-import for a clean refresh.
 - No import of external calendars yet (planned).

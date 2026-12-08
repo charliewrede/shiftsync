@@ -23,6 +23,8 @@ export interface Store {
   deleteCalendar: (id: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   replaceState: (next: AppState) => void;
+  /** Apply a copy merged from another device (not undoable; clears undo). */
+  applyRemote: (next: AppState) => void;
   /** Restore the state from before the last undoable action. */
   undo: () => boolean;
   canUndo: boolean;
@@ -121,6 +123,12 @@ export function useStore(): Store {
 
   const replaceState = useCallback((next: AppState) => commit(() => next, true), [commit]);
 
+  const applyRemote = useCallback((next: AppState) => {
+    undoRef.current = null;
+    setCanUndo(false);
+    setState(next);
+  }, []);
+
   const undo = useCallback(() => {
     const prev = undoRef.current;
     if (!prev) return false;
@@ -133,7 +141,7 @@ export function useStore(): Store {
   const finishOnboarding = useCallback(() => setFirstRun(false), []);
 
   return useMemo(
-    () => ({ state, isFirstRun, finishOnboarding, addEvent, addEvents, editEvent, deleteEvent, updateCalendar, addCalendar, deleteCalendar, updateSettings, replaceState, undo, canUndo }),
-    [state, isFirstRun, finishOnboarding, addEvent, addEvents, editEvent, deleteEvent, updateCalendar, addCalendar, deleteCalendar, updateSettings, replaceState, undo, canUndo],
+    () => ({ state, isFirstRun, finishOnboarding, addEvent, addEvents, editEvent, deleteEvent, updateCalendar, addCalendar, deleteCalendar, updateSettings, replaceState, applyRemote, undo, canUndo }),
+    [state, isFirstRun, finishOnboarding, addEvent, addEvents, editEvent, deleteEvent, updateCalendar, addCalendar, deleteCalendar, updateSettings, replaceState, applyRemote, undo, canUndo],
   );
 }

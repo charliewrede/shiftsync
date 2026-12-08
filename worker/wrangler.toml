@@ -1,0 +1,18 @@
+# ShiftSync sync server: a Cloudflare Worker + one SQLite-backed Durable
+# Object per sync space. Runs on Cloudflare's free plan.
+# Deploy: `npm install && npx wrangler login && npx wrangler deploy` (in this folder).
+name = "shiftsync-sync"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "SPACES"
+class_name = "SyncSpace"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SyncSpace"]
+
+[vars]
+# Comma-separated origins allowed to call the API from a browser.
+ALLOWED_ORIGINS = "https://charliewrede.github.io,http://localhost:5173,http://localhost:4173"

@@ -7,6 +7,7 @@ import interactionPlugin, { type EventResizeDoneArg } from '@fullcalendar/intera
 import type { DatesSetArg, DateSelectArg, DayHeaderContentArg, EventClickArg, EventDropArg, EventInput } from '@fullcalendar/core';
 
 import { useStore } from './state/useStore';
+import { useSync } from './state/useSync';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useReminders } from './hooks/useReminders';
 import type { Occurrence } from './lib/types';
@@ -68,6 +69,7 @@ export default function App() {
     setToasts((t) => [...t.slice(-3), { id, message, detail, action, duration }]);
   }, []);
   const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const sync = useSync(store, (reason) => notify('Sync turned off', reason));
   const undoAction = useMemo(() => ({ label: 'Undo', onClick: () => store.undo() }), [store]);
 
   // ---------- derived data ----------
@@ -401,6 +403,11 @@ export default function App() {
           onPlan={() => setPlannerOpen(true)}
           onExport={() => setExportOpen(true)}
           onManageCalendars={() => setSettingsTab('calendars')}
+          sync={sync}
+          onSync={() => {
+            if (isMobile) setSidebarOpen(false);
+            setSettingsTab('sync');
+          }}
           onSettings={() => {
             setSidebarOpen(false);
             setSettingsTab('calendars');
@@ -526,13 +533,15 @@ export default function App() {
       )}
 
       {exportOpen && <ExportDialog state={state} onExported={(at) => store.updateSettings({ lastExportAt: at })} onClose={() => setExportOpen(false)} notify={(m, d) => notify(m, d)} />}
-      {settingsTab && <SettingsDialog store={store} initialTab={settingsTab} onClose={() => setSettingsTab(null)} notify={(m, d) => notify(m, d)} />}
+      {settingsTab && <SettingsDialog store={store} sync={sync} initialTab={settingsTab} onClose={() => setSettingsTab(null)} notify={(m, d) => notify(m, d)} />}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {store.isFirstRun && (
         <Onboarding
           store={store}
-          onDone={({ sample }) => {
+          sync={sync}
+          onDone={({ sample, linked }) => {
             store.finishOnboarding();
+            if (linked) return notify('Device linked', 'Your schedule is synced with your other device.');
             notify(sample ? 'Sample week loaded' : "You're all set", sample ? 'Load your own data anytime from Settings → Data.' : 'Tap Create or click the calendar to add your first shift.');
           }}
         />

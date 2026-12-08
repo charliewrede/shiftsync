@@ -3,6 +3,8 @@ import type { CalendarTotal, Conflict } from '../lib/planning';
 import { formatDay, formatDuration, formatTime } from '../lib/dates';
 import { MiniMonth } from './MiniMonth';
 import { Icon } from './Modal';
+import type { Sync } from '../state/useSync';
+import { syncLabel } from './SyncSettings';
 
 interface Props {
   open: boolean;
@@ -22,6 +24,8 @@ interface Props {
   onPlan: () => void;
   onExport: () => void;
   onManageCalendars: () => void;
+  sync: Sync;
+  onSync: () => void;
   onSettings: () => void;
   onJumpTo: (start: string) => void;
 }
@@ -121,7 +125,24 @@ export function Sidebar(p: Props) {
         <button type="button" className="btn btn-text full show-mobile" onClick={p.onSettings}>
           <Icon name="settings" size={18} /> Settings
         </button>
+        {p.sync.available && <SyncButton sync={p.sync} onClick={p.onSync} />}
       </section>
     </aside>
+  );
+}
+
+function SyncButton({ sync, onClick }: { sync: Sync; onClick: () => void }) {
+  if (!sync.code) {
+    return (
+      <button type="button" className="sync-pill" onClick={onClick}>
+        <Icon name="cloud" size={16} /> Sync with your other devices
+      </button>
+    );
+  }
+  const { icon, text } = syncLabel(sync);
+  return (
+    <button type="button" className={`sync-pill${sync.status === 'error' ? ' is-error' : ''}`} onClick={onClick} title="Sync settings">
+      <Icon name={icon} size={16} /> {sync.status === 'offline' ? 'Offline · will sync later' : text}
+    </button>
   );
 }

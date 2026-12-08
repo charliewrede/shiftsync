@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2026-12-07
+
+### Added
+- **Sync between devices.** Turn on sync in **Settings → Sync** to get a private sync code, enter it on your other devices, and they share one schedule. Changes appear within seconds, ShiftSync keeps working offline and catches up later, and edits made to different events on two offline devices are both kept.
+- **End-to-end encryption.** Synced data is encrypted on the device with a key derived from the sync code; the server stores only ciphertext and never sees the code.
+- Link a new device straight from the welcome screen, a sync status line in the sidebar, and Copy/Share buttons for the code.
+- `worker/`: the sync server, a Cloudflare Worker with one Durable Object per sync space (free plan).
+- 14 new unit tests (77 total).
+
+### Changed
+- Turning on sync needs no data migration: sync keeps its own metadata alongside your existing data.
+
+### Fixed
+- The Settings sheet no longer gets wider than the screen on phones; the tab row scrolls instead.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added

@@ -3,13 +3,16 @@ import type { Store } from '../state/useStore';
 import { sampleState } from '../lib/sample';
 import { hourlyPlan } from '../lib/pay';
 import { Modal } from './Modal';
+import type { Sync } from '../state/useSync';
+import { JoinForm } from './SyncSettings';
 
 /** First-run setup: name the three jobs, pick the Sunday reminder time. */
-export function Onboarding({ store, onDone }: { store: Store; onDone: (opts: { sample: boolean }) => void }) {
+export function Onboarding({ store, sync, onDone }: { store: Store; sync: Sync; onDone: (opts: { sample: boolean; linked?: boolean }) => void }) {
   const jobs = store.state.calendars.filter((c) => c.kind === 'job');
   const [names, setNames] = useState(() => jobs.map(() => ''));
   const [rates, setRates] = useState(() => jobs.map(() => ''));
   const [sundayTime, setSundayTime] = useState(store.state.settings.sundayPrompt.time);
+  const [linking, setLinking] = useState(false);
 
   const start = () => {
     jobs.forEach((job, i) => {
@@ -24,6 +27,29 @@ export function Onboarding({ store, onDone }: { store: Store; onDone: (opts: { s
     store.replaceState(sampleState());
     onDone({ sample: true });
   };
+
+  if (linking) {
+    return (
+      <Modal
+        title="Link to your other device"
+        onClose={() => setLinking(false)}
+        footer={
+          <button type="button" className="btn btn-text" onClick={() => setLinking(false)}>
+            Back
+          </button>
+        }
+      >
+        <p>On the device where you already use ShiftSync, open <b>Settings → Sync</b>. Turn on sync there if it’s off, then type the sync code here.</p>
+        <JoinForm
+          submitLabel="Link and load my schedule"
+          onJoin={async (code) => {
+            await sync.join(code, { replaceLocal: true });
+            onDone({ sample: false, linked: true });
+          }}
+        />
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -68,6 +94,14 @@ export function Onboarding({ store, onDone }: { store: Store; onDone: (opts: { s
         <span>Remind me to plan my week on Sundays at</span>
         <input type="time" value={sundayTime} onChange={(e) => e.target.value && setSundayTime(e.target.value)} />
       </label>
+      {sync.available && (
+        <p className="onboard-link">
+          Already use ShiftSync on another device?{' '}
+          <button type="button" className="link" onClick={() => setLinking(true)}>
+            Link it with a sync code
+          </button>
+        </p>
+      )}
     </Modal>
   );
 }
