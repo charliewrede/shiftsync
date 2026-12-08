@@ -3,6 +3,7 @@ import type { CalEvent, Calendar, Occurrence } from '../lib/types';
 import { formatDay, formatTime, parseLocal, addDays, toDateKey } from '../lib/dates';
 import { describeRecurrence } from '../lib/recurrence';
 import { describeRate, payRates, rateFor, shiftPay } from '../lib/pay';
+import { isRemote } from '../lib/planning';
 import { describeOffset } from '../lib/notifications';
 import { Icon } from './Modal';
 
@@ -137,7 +138,10 @@ export function EventDetails({ occurrence, event, calendar, anchor, conflictsWit
         )}
         <div className="details-row">
           <Icon name="calendar" size={18} />
-          <span>{calendar?.name ?? 'Unknown calendar'}</span>
+          <span>
+            {calendar?.name ?? 'Unknown calendar'}
+            {!occurrence.allDay && (isRemote(event, calendar) ? ' · Remote' : event.attendance === 'in-person' && calendar?.remote ? ' · In person' : '')}
+          </span>
         </div>
         {rate && !occurrence.allDay && (
           <div className="details-row">

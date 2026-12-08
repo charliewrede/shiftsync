@@ -226,6 +226,19 @@ export function EventEditor({ title, initial, calendars, events, onSave, onCance
           </div>
         )}
 
+        {!draft.allDay && (
+          <div className="field-row">
+            <label className="field inline attendance-field">
+              <span>Where</span>
+              <select value={draft.attendance ?? ''} onChange={(e) => set({ attendance: (e.target.value || undefined) as EventDraft['attendance'] })} aria-label="Remote or in person">
+                <option value="">{calendar?.remote ? 'Remote' : 'In person'} (calendar default)</option>
+                <option value="in-person">In person</option>
+                <option value="remote">Remote</option>
+              </select>
+            </label>
+          </div>
+        )}
+
         {rate && !draft.allDay && (
           <div className="field-row pay-row">
             {rates.length > 1 ? (

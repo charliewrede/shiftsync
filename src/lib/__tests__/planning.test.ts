@@ -49,6 +49,26 @@ describe('findConflicts', () => {
     expect(findConflicts([cafe, occ('2026-12-07T15:00', '2026-12-07T15:30', 'errands', 'Groceries')], cals)).toHaveLength(1);
   });
 
+  it('lets anything remote overlap personal events, but never two jobs', () => {
+    const cals: Calendar[] = [
+      { id: 'cafe', name: 'Cafe', color: '#000', kind: 'job', visible: true },
+      { id: 'tutor', name: 'Tutoring', color: '#000', kind: 'job', visible: true, remote: true },
+      { id: 'personal', name: 'Personal', color: '#000', kind: 'personal', visible: true },
+      { id: 'online', name: 'Online classes', color: '#000', kind: 'personal', visible: true, remote: true },
+    ];
+    const at = (cal: string, title: string, attendance?: 'remote' | 'in-person') => ({ ...occ('2026-12-07T10:00', '2026-12-07T11:00', cal, title), ...(attendance ? { attendance } : {}) });
+    const n = (...list: Occurrence[]) => findConflicts(list, cals).length;
+    expect(n(at('cafe', 'Shift'), at('online', 'Lecture'))).toBe(0); // remote class during an in-person shift
+    expect(n(at('cafe', 'Shift'), at('personal', 'Dentist'))).toBe(1); // both in person
+    expect(n(at('personal', 'Dentist'), at('personal', 'Lunch'))).toBe(1);
+    expect(n(at('personal', 'Dentist'), at('online', 'Lecture'))).toBe(0);
+    expect(n(at('tutor', 'Remote shift'), at('cafe', 'Shift'))).toBe(1); // jobs always conflict
+    // Per-event overrides beat the calendar default.
+    expect(n(at('cafe', 'Shift'), at('personal', 'Zoom call', 'remote'))).toBe(0);
+    expect(n(at('cafe', 'Shift'), at('online', 'In-person lab', 'in-person'))).toBe(1);
+    expect(n(at('tutor', 'In-person session', 'in-person'), at('personal', 'Dentist'))).toBe(1);
+  });
+
   it('detects an event fully inside another', () => {
     const list = [occ('2026-12-07T09:00', '2026-12-07T17:00', 'job-1', 'A'), occ('2026-12-07T10:00', '2026-12-07T11:00', 'job-2', 'B'), occ('2026-12-07T12:00', '2026-12-07T13:00', 'job-3', 'C')];
     expect(findConflicts(list)).toHaveLength(2);

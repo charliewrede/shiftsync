@@ -136,6 +136,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .job-location .muted { flex-basis: 100%; }
 
 /* ---------- calendars ---------- */
+.calendar-form .hint-tight { margin: -8px 0 0; }
+.attendance-field { margin: 0; }
 .add-calendar-link { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0 8px; }
 .add-calendar-row { margin: 4px 0 14px; }
 .reorder { display: inline-flex; flex-direction: column; }

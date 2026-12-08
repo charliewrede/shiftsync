@@ -109,6 +109,7 @@ function normalizeEvent(raw: unknown, calendarIds: Set<string>): CalEvent | null
   if (typeof raw.location === 'string' && raw.location) event.location = raw.location;
   if (typeof raw.notes === 'string' && raw.notes) event.notes = raw.notes;
   if (typeof raw.payRateId === 'string' && raw.payRateId) event.payRateId = raw.payRateId;
+  if (raw.attendance === 'remote' || raw.attendance === 'in-person') event.attendance = raw.attendance;
   if (Array.isArray(raw.exdates)) event.exdates = raw.exdates.filter((x): x is string => typeof x === 'string' && LOCAL_RE.test(x));
   const r = raw.recurrence;
   if (isObj(r) && ['daily', 'weekly', 'monthly', 'yearly'].includes(r.freq as string)) {

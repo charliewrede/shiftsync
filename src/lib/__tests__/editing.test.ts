@@ -18,6 +18,20 @@ describe('createEvent', () => {
   });
 });
 
+describe('attendance (remote / in person) per event', () => {
+  it('is kept on create and copied into occurrences', () => {
+    const e = createEvent({ ...draftFromEvent(makeEvent()), attendance: 'remote' }, '2026-12-01T00:00:00Z', 'x');
+    expect(e.attendance).toBe('remote');
+    expect(expandAll([e], d('2026-12-07'), d('2026-12-08'))[0]!.attendance).toBe('remote');
+  });
+
+  it('can be cleared back to the calendar default by editing', () => {
+    const e = makeEvent({ attendance: 'remote' });
+    const [edited] = applyEdit([e], e.id, e.start, { ...draftFromEvent(e), attendance: undefined }, 'all', '2026-12-02T00:00:00Z');
+    expect(edited!.attendance).toBeUndefined();
+  });
+});
+
 describe('applyEdit', () => {
   it('edits a one-off event and bumps its sequence', () => {
     const one = makeEvent({ id: 'o' });

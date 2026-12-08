@@ -3,7 +3,7 @@
  * Google Calendar–style choice for repeating events:
  *   "This event" · "This and following events" · "All events".
  */
-import type { CalEvent, Recurrence } from './types';
+import type { Attendance, CalEvent, Recurrence } from './types';
 import { addDays, dateOf, formatLocal, parseLocal, timeOf, timeToMinutes, uid } from './dates';
 import { remainingEnd, truncateBefore, withExdate } from './recurrence';
 
@@ -20,6 +20,7 @@ export interface EventDraft {
   notes?: string;
   reminderMinutes: number | null;
   payRateId?: string;
+  attendance?: Attendance;
   recurrence?: Recurrence;
 }
 
@@ -34,6 +35,7 @@ export function draftFromEvent(event: CalEvent, occurrence?: { start: string; en
     notes: event.notes,
     reminderMinutes: event.reminderMinutes,
     payRateId: event.payRateId,
+    attendance: event.attendance,
     recurrence: event.recurrence ? structuredClone(event.recurrence) : undefined,
   };
 }
@@ -43,6 +45,7 @@ function clean(draft: EventDraft): EventDraft {
   if (!out.location?.trim()) delete out.location;
   if (!out.notes?.trim()) delete out.notes;
   if (!out.payRateId) delete out.payRateId;
+  if (!out.attendance) delete out.attendance;
   if (!out.recurrence) delete out.recurrence;
   if (out.end < out.start) out.end = out.start;
   return out;
@@ -102,14 +105,14 @@ export function applyEdit(
   // One-off events, or edits that apply to the whole series.
   if (!original.recurrence || scope === 'all') {
     if (!original.recurrence) {
-      return [...others, bump({ ...original, ...draft, recurrence: draft.recurrence, location: draft.location, notes: draft.notes, payRateId: draft.payRateId })];
+      return [...others, bump({ ...original, ...draft, recurrence: draft.recurrence, location: draft.location, notes: draft.notes, payRateId: draft.payRateId, attendance: draft.attendance })];
     }
     // Shift the series by however far the opened occurrence moved.
     const start = shiftWallClock(original.start, occ, draft.start);
     // Keep the duration the user chose (in wall-clock days + time of day).
     const end = shiftWallClock(start, draft.start, draft.end);
     const exdates = draft.recurrence ? (original.exdates ?? []).map((x) => shiftWallClock(x, occ, draft.start)) : undefined;
-    const updated: CalEvent = bump({ ...original, ...draft, start, end, location: draft.location, notes: draft.notes, payRateId: draft.payRateId, recurrence: draft.recurrence, exdates });
+    const updated: CalEvent = bump({ ...original, ...draft, start, end, location: draft.location, notes: draft.notes, payRateId: draft.payRateId, attendance: draft.attendance, recurrence: draft.recurrence, exdates });
     if (!updated.exdates?.length) delete updated.exdates;
     return [...others, updated];
   }

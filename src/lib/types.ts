@@ -19,9 +19,9 @@ export interface Calendar {
   /** How this job pays, used for earnings estimates (jobs only). */
   pay?: PayPlan;
   /**
-   * Worked remotely (jobs only). A remote shift may overlap personal events
-   * and errands without being flagged; overlapping another job still counts.
-   * Missing = in person.
+   * Events on this calendar are usually remote (a remote job, online classes…).
+   * Each event can override it with `attendance`. Missing = in person.
+   * See `isRealConflict` for how this affects overlap warnings.
    */
   remote?: boolean;
   /** Position in the calendar list (lower first). Stored per calendar so reordering syncs. */
@@ -46,6 +46,8 @@ export type PayPlan =
   | { type: 'rates'; rates: PayRate[] }
   /** A fixed stipend/salary that doesn't depend on hours worked. */
   | { type: 'stipend'; amount: number; period: 'month' | 'week' };
+
+export type Attendance = 'remote' | 'in-person';
 
 export type Frequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
@@ -79,6 +81,8 @@ export interface CalEvent {
   reminderMinutes: number | null;
   /** Which of the calendar's pay rates applies; missing = the first (default) rate. */
   payRateId?: string;
+  /** Remote or in person for this event; missing = the calendar's default. */
+  attendance?: Attendance;
   recurrence?: Recurrence;
   /** Occurrence starts (`YYYY-MM-DDTHH:mm`) removed from a recurring series. */
   exdates?: string[];
@@ -100,6 +104,7 @@ export interface Occurrence {
   allDay: boolean;
   isRecurring: boolean;
   payRateId?: string;
+  attendance?: Attendance;
 }
 
 export interface ChoreTemplate {

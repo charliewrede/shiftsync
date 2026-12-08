@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.6.0] - 2026-12-08
+
+### Added
+- **Remote or in person for personal calendars too**, and **per event**: the event editor has a **Where** setting (calendar default / In person / Remote), shown in event details. This also lets one shift of a remote job be in person, or vice versa.
+- 4 new unit tests (96 total).
+
+### Changed
+- Overlap rule: two jobs always conflict; any other overlap is flagged only when both events are in person. So a remote personal event (an online class, a Zoom call) can now overlap an in-person shift. Existing behavior for remote jobs is unchanged.
+- The sidebar tags remote personal calendars as **remote** and remote jobs as **remote job**.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added

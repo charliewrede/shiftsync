@@ -127,6 +127,7 @@ export function expandEvent(event: CalEvent, rangeStart: Date, rangeEnd: Date): 
       allDay: event.allDay,
       isRecurring: Boolean(event.recurrence),
       ...(event.payRateId ? { payRateId: event.payRateId } : {}),
+      ...(event.attendance ? { attendance: event.attendance } : {}),
     });
   }
   return out;

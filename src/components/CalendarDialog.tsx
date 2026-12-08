@@ -6,6 +6,18 @@ import { PayEditor } from './PayEditor';
 
 type Draft = Omit<Calendar, 'id' | 'order'>;
 
+/** What a calendar's remote / in-person setting means for overlap warnings. */
+export function locationHint(c: Pick<Calendar, 'kind' | 'remote'>): string {
+  if (c.kind === 'job') {
+    return c.remote
+      ? 'Can overlap personal events. Overlapping another job is still flagged. Each shift can override this.'
+      : 'Overlaps with other jobs and in-person events are flagged. Each shift can override this.';
+  }
+  return c.remote
+    ? 'Remote events can overlap anything without a warning. Each event can override this.'
+    : 'Overlaps with other in-person events are flagged; overlapping anything remote is fine. Each event can override this.';
+}
+
 /** Swatches for quick picks, plus a full color picker for anything else. */
 export function ColorPicker({ value, onChange }: { value: string; onChange: (color: string) => void }) {
   const custom = !PALETTE.includes(value.toLowerCase());
@@ -34,8 +46,8 @@ export function CalendarDialog({ calendars, initialKind = 'job', onAdd, onClose 
   const submit = () => {
     if (!name) return;
     const { pay, remote, ...rest } = draft;
-    // Pay and work location only apply to jobs.
-    onAdd(draft.kind === 'job' ? { ...rest, name, ...(pay ? { pay } : {}), ...(remote ? { remote } : {}) } : { ...rest, name });
+    // Pay only applies to jobs.
+    onAdd({ ...rest, name, ...(remote ? { remote } : {}), ...(pay && draft.kind === 'job' ? { pay } : {}) });
   };
 
   return (
@@ -92,18 +104,15 @@ export function CalendarDialog({ calendars, initialKind = 'job', onAdd, onClose 
           <ColorPicker value={draft.color} onChange={(color) => set({ color })} />
         </div>
 
-        {draft.kind === 'job' && (
-          <>
-            <label className="field inline">
-              <span>Work location</span>
-              <select value={draft.remote ? 'remote' : 'in-person'} onChange={(e) => set({ remote: e.target.value === 'remote' ? true : undefined })}>
-                <option value="in-person">In person</option>
-                <option value="remote">Remote</option>
-              </select>
-            </label>
-            <PayEditor calendar={{ ...draft, id: 'new', name: name || 'this job' }} onChange={(pay) => set({ pay })} />
-          </>
-        )}
+        <label className="field inline">
+          <span>{draft.kind === 'job' ? 'Work location' : 'Usually'}</span>
+          <select value={draft.remote ? 'remote' : 'in-person'} onChange={(e) => set({ remote: e.target.value === 'remote' ? true : undefined })}>
+            <option value="in-person">In person</option>
+            <option value="remote">Remote</option>
+          </select>
+        </label>
+        <p className="muted small hint-tight">{locationHint(draft)}</p>
+        {draft.kind === 'job' && <PayEditor calendar={{ ...draft, id: 'new', name: name || 'this job' }} onChange={(pay) => set({ pay })} />}
         <p className="muted small">You can change any of this later in Settings → Calendars.</p>
         <button type="submit" hidden />
       </form>

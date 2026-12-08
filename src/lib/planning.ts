@@ -13,17 +13,23 @@ export interface Conflict {
   overlapMinutes: number;
 }
 
+/** Whether an occurrence is remote: its own setting, else its calendar's default. */
+export function isRemote(o: Pick<Occurrence, 'attendance'>, calendar: Calendar | undefined): boolean {
+  return o.attendance ? o.attendance === 'remote' : calendar?.remote === true;
+}
+
 /**
- * Whether two overlapping occurrences are a real conflict. A remote job's
- * shift can overlap personal events and errands (you can be home for the
- * plumber while working), but never another job. In-person jobs and personal
- * events conflict with anything.
+ * Whether two overlapping occurrences are a real conflict:
+ *  - two jobs always conflict, remote or not (you can't work both);
+ *  - otherwise (a personal event is involved) they conflict only when both
+ *    are in person. If either is remote, e.g. an online class, or the
+ *    plumber visiting during a remote shift, the overlap is fine.
  */
 export function isRealConflict(a: Occurrence, b: Occurrence, calendarsById: Map<string, Calendar>): boolean {
   const ca = calendarsById.get(a.calendarId);
   const cb = calendarsById.get(b.calendarId);
-  const remoteOverPersonal = (x?: Calendar, y?: Calendar) => x?.kind === 'job' && x.remote === true && y?.kind !== 'job';
-  return !(remoteOverPersonal(ca, cb) || remoteOverPersonal(cb, ca));
+  if (ca?.kind === 'job' && cb?.kind === 'job') return true;
+  return !isRemote(a, ca) && !isRemote(b, cb);
 }
 
 /**

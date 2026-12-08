@@ -143,7 +143,11 @@ While ShiftSync is open, a check-in shows a message (and a notification, if turn
 
 - The sidebar shows the **current week's hours per job**, estimated **pay**, and the **total**.
 - Overlapping events are **outlined in red** on the calendar and listed in the sidebar. Click an item to jump to it.
-- **Remote jobs:** in **Settings → Calendars**, set a job's **Work location** to **Remote**. A remote shift can then overlap personal events and errands (like laundry, or waiting for a delivery) without being flagged. If it overlaps **another job**, remote or in person, it's still flagged. In-person jobs are flagged whenever they overlap anything. Remote jobs show a **REMOTE** tag in the sidebar.
+- **Remote vs in person:** every calendar has a default, **In person** or **Remote**, in **Settings → Calendars** (*Work location* for jobs, *Usually* for personal calendars). Each event can override it with **Where** in the event editor, e.g. a Zoom call on your Personal calendar, or one in-person session of a remote job. The overlap rules:
+  - **Two jobs** overlapping are always flagged, remote or not.
+  - **Anything involving a personal event** is flagged only if **both are in person**. An online class during an in-person shift, or the dentist during a remote shift, is fine.
+
+  Remote calendars show a **REMOTE** tag in the sidebar.
 
 **Setting up pay.** In **Settings → Calendars**, each job has a **Pay** option:
 
@@ -169,7 +173,7 @@ You can have as many jobs and personal calendars (classes, gym, family, appointm
 - **Add job** or **Add personal calendar** in **Settings → Calendars**,
 - **+ New calendar…** at the bottom of the *Calendar* list while creating an event. The new calendar is picked for that event right away.
 
-Choose **Job** (its shifts count toward weekly hours and pay) or **Personal**, give it a name, and pick a color: one of the swatches or **+** for any color. For a job you can also set the **work location** ([remote jobs](#8-hours-pay-and-overlaps) can overlap personal events) and **pay**: hourly or per-shift rates (several if pay depends on the shift) or a fixed stipend.
+Choose **Job** (its shifts count toward weekly hours and pay) or **Personal**, give it a name, and pick a color: one of the swatches or **+** for any color. Set whether its events are usually **in person or remote** (this decides [which overlaps are flagged](#8-hours-pay-and-overlaps)), and for a job, its **pay**: hourly or per-shift rates (several if pay depends on the shift) or a fixed stipend.
 
 ### Changing them later
 

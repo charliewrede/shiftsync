@@ -37,6 +37,11 @@ describe('normalizeState', () => {
     expect(PALETTE).toContain(nextColor(PALETTE.map((color) => ({ color }))));
   });
 
+  it('keeps a valid per-event attendance', () => {
+    const s = normalizeState({ calendars: [{ id: 'a', name: 'A' }], events: [makeEvent({ id: '1', calendarId: 'a', attendance: 'remote' }), makeEvent({ id: '2', calendarId: 'a', attendance: 'online' as never })] });
+    expect(s.events.map((e) => e.attendance)).toEqual(['remote', undefined]);
+  });
+
   it('keeps the remote flag only when it is true', () => {
     const s = normalizeState({ calendars: [{ id: 'a', name: 'Remote', kind: 'job', remote: true }, { id: 'b', name: 'Cafe', kind: 'job', remote: 'yes' }, { id: 'c', name: 'Old', kind: 'job' }] });
     expect(s.calendars.map((c) => c.remote)).toEqual([true, undefined, undefined]);

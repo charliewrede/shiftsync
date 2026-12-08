@@ -69,6 +69,7 @@ export function SundayPlanner(p: Props) {
         notes: src.notes,
         reminderMinutes: src.reminderMinutes,
         payRateId: src.payRateId,
+        attendance: src.attendance,
       });
     }
     if (drafts.length) p.addEvents(drafts);

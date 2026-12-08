@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { Store } from '../state/useStore';
 import { parseBackup, serializeBackup } from '../lib/storage';
 import { PayEditor } from './PayEditor';
-import { CalendarDialog } from './CalendarDialog';
+import { CalendarDialog, locationHint } from './CalendarDialog';
 import { sampleState } from '../lib/sample';
 import { formatDuration, toDateKey, uid } from '../lib/dates';
 import { notificationsSupported, requestNotificationPermission, showSystemNotification } from '../lib/notifications';
@@ -98,16 +98,14 @@ function CalendarsTab({ store, notify }: { store: Store; notify: Props['notify']
                   <Icon name="trash" size={18} />
                 </button>
               </div>
-              {c.kind === 'job' && (
-                <label className="field inline job-location">
-                  <span>Work location</span>
-                  <select value={c.remote ? 'remote' : 'in-person'} aria-label={`Where you work ${c.name}`} onChange={(e) => store.updateCalendar(c.id, { remote: e.target.value === 'remote' ? true : undefined })}>
-                    <option value="in-person">In person</option>
-                    <option value="remote">Remote</option>
-                  </select>
-                  <span className="muted small">{c.remote ? 'Can overlap personal events and errands; overlapping another job is still flagged.' : 'Any overlap is flagged.'}</span>
-                </label>
-              )}
+              <label className="field inline job-location">
+                <span>{c.kind === 'job' ? 'Work location' : 'Usually'}</span>
+                <select value={c.remote ? 'remote' : 'in-person'} aria-label={`Is ${c.name} remote or in person`} onChange={(e) => store.updateCalendar(c.id, { remote: e.target.value === 'remote' ? true : undefined })}>
+                  <option value="in-person">In person</option>
+                  <option value="remote">Remote</option>
+                </select>
+                <span className="muted small">{locationHint(c)}</span>
+              </label>
               {c.kind === 'job' && <PayEditor calendar={c} onChange={(pay) => store.updateCalendar(c.id, { pay })} />}
             </li>
           );
