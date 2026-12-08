@@ -24,6 +24,7 @@ interface Props {
   onPlan: () => void;
   onExport: () => void;
   onManageCalendars: () => void;
+  onAddCalendar: () => void;
   sync: Sync;
   onSync: () => void;
   onSettings: () => void;
@@ -67,6 +68,9 @@ export function Sidebar(p: Props) {
             </li>
           ))}
         </ul>
+        <button type="button" className="link small add-calendar-link" onClick={p.onAddCalendar}>
+          <Icon name="plus" size={16} /> Add a job or calendar
+        </button>
       </section>
 
       <section className="side-section">

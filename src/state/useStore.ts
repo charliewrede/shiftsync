@@ -19,7 +19,10 @@ export interface Store {
   editEvent: (eventId: string, occurrenceStart: string | null, draft: EventDraft, scope: Scope) => void;
   deleteEvent: (eventId: string, occurrenceStart: string | null, scope: Scope) => void;
   updateCalendar: (id: string, patch: Partial<Calendar>) => void;
-  addCalendar: (calendar: Omit<Calendar, 'id'>) => void;
+  /** Adds a calendar at the end of the list and returns it. */
+  addCalendar: (calendar: Omit<Calendar, 'id' | 'order'>) => Calendar;
+  /** Move a calendar one place up (-1) or down (+1) in the list. */
+  moveCalendar: (id: string, direction: -1 | 1) => void;
   deleteCalendar: (id: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   replaceState: (next: AppState) => void;
@@ -103,7 +106,27 @@ export function useStore(): Store {
   );
 
   const addCalendar = useCallback<Store['addCalendar']>(
-    (calendar) => commit((s) => ({ ...s, calendars: [...s.calendars, { ...calendar, id: uid() }] })),
+    (calendar) => {
+      const created: Calendar = { ...calendar, id: uid() };
+      commit((s) => {
+        const order = Math.max(-1, ...s.calendars.map((c, i) => c.order ?? i)) + 1;
+        return { ...s, calendars: [...s.calendars, { ...created, order }] };
+      });
+      return created;
+    },
+    [commit],
+  );
+
+  const moveCalendar = useCallback<Store['moveCalendar']>(
+    (id, direction) =>
+      commit((s) => {
+        const list = [...s.calendars];
+        const i = list.findIndex((c) => c.id === id);
+        const j = i + direction;
+        if (i < 0 || j < 0 || j >= list.length) return s;
+        [list[i], list[j]] = [list[j]!, list[i]!];
+        return { ...s, calendars: list.map((c, k) => ({ ...c, order: k })) };
+      }),
     [commit],
   );
 
@@ -141,7 +164,7 @@ export function useStore(): Store {
   const finishOnboarding = useCallback(() => setFirstRun(false), []);
 
   return useMemo(
-    () => ({ state, isFirstRun, finishOnboarding, addEvent, addEvents, editEvent, deleteEvent, updateCalendar, addCalendar, deleteCalendar, updateSettings, replaceState, applyRemote, undo, canUndo }),
-    [state, isFirstRun, finishOnboarding, addEvent, addEvents, editEvent, deleteEvent, updateCalendar, addCalendar, deleteCalendar, updateSettings, replaceState, applyRemote, undo, canUndo],
+    () => ({ state, isFirstRun, finishOnboarding, addEvent, addEvents, editEvent, deleteEvent, updateCalendar, addCalendar, moveCalendar, deleteCalendar, updateSettings, replaceState, applyRemote, undo, canUndo }),
+    [state, isFirstRun, finishOnboarding, addEvent, addEvents, editEvent, deleteEvent, updateCalendar, addCalendar, moveCalendar, deleteCalendar, updateSettings, replaceState, applyRemote, undo, canUndo],
   );
 }

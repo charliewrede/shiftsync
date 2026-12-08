@@ -135,6 +135,24 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .job-location { flex-wrap: wrap; margin: 6px 0 0; }
 .job-location .muted { flex-basis: 100%; }
 
+/* ---------- calendars ---------- */
+.add-calendar-link { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0 8px; }
+.add-calendar-row { margin: 4px 0 14px; }
+.reorder { display: inline-flex; flex-direction: column; }
+.icon-btn.tiny { width: 22px; height: 18px; border-radius: 4px; }
+.icon-btn.tiny:disabled { opacity: 0.25; }
+.calendar-form { display: flex; flex-direction: column; gap: 14px; }
+.calendar-form .field.inline { margin: 0; }
+.kind-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kind-toggle button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
+.kind-toggle button.on { border-color: var(--primary); background: var(--primary-tonal); box-shadow: inset 0 0 0 1px var(--primary); }
+.color-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { position: relative; width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; color: #fff; cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+.swatch.custom { border: 1px dashed var(--muted); color: var(--muted); font-size: 18px; overflow: hidden; }
+.swatch.custom.on { border: 0; color: #fff; }
+.swatch.custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+
 /* ---------- check-ins ---------- */
 .checkins { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .checkin { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }

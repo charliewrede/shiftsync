@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadState, normalizeState, parseBackup, saveState, serializeBackup, STORAGE_KEY } from '../storage';
+import { loadState, nextColor, normalizeState, PALETTE, parseBackup, saveState, serializeBackup, STORAGE_KEY } from '../storage';
 import { makeEvent } from './helpers';
 
 const memoryStorage = () => {
@@ -25,6 +25,16 @@ describe('normalizeState', () => {
     });
     expect(s.events.map((e) => e.id)).toEqual(['ok']);
     expect(s.calendars[0]).toMatchObject({ name: 'Cafe', kind: 'job', visible: true });
+  });
+
+  it('sorts calendars by their saved order, keeping unordered ones at the end', () => {
+    const s = normalizeState({ calendars: [{ id: 'a', name: 'A', order: 2 }, { id: 'b', name: 'B' }, { id: 'c', name: 'C', order: 0 }, { id: 'd', name: 'D', order: 1 }] });
+    expect(s.calendars.map((c) => c.id)).toEqual(['c', 'd', 'a', 'b']);
+  });
+
+  it('picks the first unused palette color for a new calendar', () => {
+    expect(nextColor([{ color: PALETTE[0]! }, { color: PALETTE[1]!.toUpperCase() }])).toBe(PALETTE[2]);
+    expect(PALETTE).toContain(nextColor(PALETTE.map((color) => ({ color }))));
   });
 
   it('keeps the remote flag only when it is true', () => {

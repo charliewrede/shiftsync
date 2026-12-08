@@ -16,6 +16,8 @@ const usd = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency',
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+const NEW_CALENDAR = '__new__';
+
 type Preset = 'none' | 'daily' | 'weekly' | 'weekdays' | 'monthly' | 'yearly' | 'custom';
 
 function presetOf(rule: Recurrence | undefined, start: string): Preset {
@@ -58,10 +60,12 @@ export interface EventEditorProps {
   events: CalEvent[];
   onSave: (draft: EventDraft) => void;
   onCancel: () => void;
+  /** Open the "add calendar" form; resolves to the new calendar's id, or null if cancelled. */
+  onNewCalendar?: () => Promise<string | null>;
   onDelete?: () => void;
 }
 
-export function EventEditor({ title, initial, calendars, events, onSave, onCancel, onDelete }: EventEditorProps) {
+export function EventEditor({ title, initial, calendars, events, onSave, onCancel, onDelete, onNewCalendar }: EventEditorProps) {
   const [draft, setDraft] = useState<EventDraft>(initial);
   const [showCustom, setShowCustom] = useState(() => presetOf(initial.recurrence, initial.start) === 'custom');
   const [error, setError] = useState<string | null>(null);
@@ -156,12 +160,19 @@ export function EventEditor({ title, initial, calendars, events, onSave, onCance
             <span>Calendar</span>
             <span className="select-with-dot">
               <span className="dot" style={{ background: calendar?.color }} />
-              <select value={draft.calendarId} onChange={(e) => set({ calendarId: e.target.value, payRateId: undefined })}>
+              <select
+                value={draft.calendarId}
+                onChange={(e) => {
+                  if (e.target.value !== NEW_CALENDAR) return set({ calendarId: e.target.value, payRateId: undefined });
+                  void onNewCalendar?.().then((id) => id && set({ calendarId: id, payRateId: undefined }));
+                }}
+              >
                 {calendars.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
+                {onNewCalendar && <option value={NEW_CALENDAR}>+ New calendar…</option>}
               </select>
             </span>
           </label>

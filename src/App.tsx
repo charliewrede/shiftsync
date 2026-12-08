@@ -28,6 +28,7 @@ import { ExportDialog } from './components/ExportDialog';
 import { SettingsDialog, type SettingsTab } from './components/SettingsDialog';
 import { Onboarding } from './components/Onboarding';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
+import { CalendarDialog } from './components/CalendarDialog';
 import { Toasts, type Toast } from './components/Toasts';
 import { Icon } from './components/Modal';
 
@@ -58,6 +59,8 @@ export default function App() {
   const [exportOpen, setExportOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // The "add calendar" form; `resolve` is set when the event editor opened it and wants the new id.
+  const [calendarForm, setCalendarForm] = useState<{ resolve?: (id: string | null) => void } | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [bannerDismissed, setBannerDismissed] = useState(() => sessionStorage.getItem(BANNER_KEY) === toDateKey(new Date()));
@@ -411,6 +414,10 @@ export default function App() {
           onPlan={() => setPlannerOpen(true)}
           onExport={() => setExportOpen(true)}
           onManageCalendars={() => setSettingsTab('calendars')}
+          onAddCalendar={() => {
+            if (isMobile) setSidebarOpen(false);
+            setCalendarForm({});
+          }}
           sync={sync}
           onSync={() => {
             if (isMobile) setSidebarOpen(false);
@@ -529,6 +536,7 @@ export default function App() {
           events={events}
           onSave={(d) => void saveEditor(d)}
           onCancel={() => setEditor(null)}
+          onNewCalendar={() => new Promise((resolve) => setCalendarForm({ resolve }))}
           onDelete={
             editor.mode === 'edit'
               ? () => {
@@ -542,6 +550,21 @@ export default function App() {
 
       {exportOpen && <ExportDialog state={state} onExported={(at) => store.updateSettings({ lastExportAt: at })} onClose={() => setExportOpen(false)} notify={(m, d) => notify(m, d)} />}
       {settingsTab && <SettingsDialog store={store} sync={sync} initialTab={settingsTab} onClose={() => setSettingsTab(null)} notify={(m, d) => notify(m, d)} />}
+      {calendarForm && (
+        <CalendarDialog
+          calendars={calendars}
+          onClose={() => {
+            calendarForm.resolve?.(null);
+            setCalendarForm(null);
+          }}
+          onAdd={(draft) => {
+            const created = store.addCalendar(draft);
+            calendarForm.resolve?.(created.id);
+            setCalendarForm(null);
+            notify(`Added “${created.name}”`, draft.kind === 'job' ? 'It now counts toward your weekly hours and pay.' : undefined);
+          }}
+        />
+      )}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {store.isFirstRun && (
         <Onboarding

@@ -33,7 +33,7 @@ Juggling three part-time jobs means three separate schedules, none of which live
 | | |
 |---|---|
 | 🗓️ **Familiar calendar** | Day, 3-day, week, month and schedule views. Click or drag to create, drag to move, drag the edge to resize. Mini-month navigator, search, keyboard shortcuts. |
-| 💼 **All your jobs in one place** | A color-coded calendar for each job (plus Personal and Errands). Show/hide any of them. Double-click a calendar to show only that one. |
+| 💼 **All your jobs in one place** | Add as many jobs and personal calendars as you like, each with its own name, color (any color), order, work location and pay. Show/hide any of them; double-click one to show only it. |
 | 🔁 **Repeating shifts** | Daily / weekly / monthly / yearly, every *N* weeks, specific weekdays, ending never / on a date / after *N* times. Edit or delete **this event**, **this and following**, or **all events**, just like Google Calendar. |
 | ⚠️ **Overlap warnings** | Double-booked shifts are outlined in red, listed in the sidebar, and flagged in the planner. Mark a job **remote** and it can overlap errands and personal events, but still not another job. |
 | 💵 **Hours & pay** | Weekly hours per job and estimated earnings. Each job can have **several pay rates** (e.g. $21/hr for tutoring, $31/hr for test prep), **flat per-shift pay**, or a **monthly stipend**. Pick the rate per shift and see the breakdown in the weekly review. |
@@ -112,7 +112,7 @@ Then build the app with `VITE_SYNC_URL` set to that URL (for GitHub Pages, set t
 - **Custom domain logic** (no date library): recurrence expansion, conflict detection, free-time search, iCalendar export
 - **vite-plugin-pwa / Workbox** for offline support and home-screen install
 - **Cloudflare Workers + Durable Objects** for optional end-to-end encrypted sync (Web Crypto AES-GCM, HKDF)
-- **Vitest** with 89 unit tests, run in a daylight-saving time zone so DST edge cases are exercised
+- **Vitest** with 92 unit tests, run in a daylight-saving time zone so DST edge cases are exercised
 - **GitHub Actions** for CI (typecheck → test → build) and automatic deploys to **GitHub Pages**
 
 ## Project structure

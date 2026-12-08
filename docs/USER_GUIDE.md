@@ -10,7 +10,7 @@ Everything you need to use ShiftSync day to day. If you just want to try it, ope
 - [6. The Sunday planner](#6-the-sunday-planner)
 - [7. Getting reminders on your iPhone](#7-getting-reminders-on-your-iphone)
 - [8. Hours, pay and overlaps](#8-hours-pay-and-overlaps)
-- [9. Calendars, colors and settings](#9-calendars-colors-and-settings)
+- [9. Jobs, calendars and settings](#9-jobs-calendars-and-settings)
 - [10. Sync between your iPhone and computer](#10-sync-between-your-iphone-and-computer)
 - [11. Keyboard shortcuts](#11-keyboard-shortcuts)
 - [12. Troubleshooting & FAQ](#12-troubleshooting--faq)
@@ -159,11 +159,23 @@ While ShiftSync is open, a check-in shows a message (and a notification, if turn
 - The weekly review breaks a job's pay down by rate, e.g. *2h Tutoring · $42, 3h Lead · $93*.
 - Estimates are before taxes and don't include tips.
 
-## 9. Calendars, colors and settings
+## 9. Jobs, calendars and settings
+
+### Adding a job or personal calendar
+
+You can have as many jobs and personal calendars (classes, gym, family, appointments…) as you like. To add one, use any of these:
+
+- **+ Add a job or calendar** under *My calendars* in the sidebar,
+- **Add job** or **Add personal calendar** in **Settings → Calendars**,
+- **+ New calendar…** at the bottom of the *Calendar* list while creating an event. The new calendar is picked for that event right away.
+
+Choose **Job** (its shifts count toward weekly hours and pay) or **Personal**, give it a name, and pick a color: one of the swatches or **+** for any color. For a job you can also set the **work location** ([remote jobs](#8-hours-pay-and-overlaps) can overlap personal events) and **pay**: hourly or per-shift rates (several if pay depends on the shift) or a fixed stipend.
+
+### Changing them later
 
 Open **Settings** (gear icon; on iPhone it's at the bottom of the ☰ menu):
 
-- **Calendars**: rename, recolor, set type (Job/Personal) and how the job pays (rates or stipend), add or delete calendars. Deleting a calendar deletes its events (you can undo).
+- **Calendars**: rename, recolor (any color), switch between Job and Personal, set work location and pay, **reorder** with the ▲▼ arrows, add or delete calendars. Deleting a calendar deletes its events (you can undo). With sync on, all of this syncs to your other devices, including the order.
 - **Reminders**: notifications while open, default reminder, [check-ins](#check-ins), whether weeks start on Sunday or Monday.
 - **Errands**: hours errands can be scheduled, buffer around shifts, your errand list and durations.
 - **Data**: backups, sample data, erase everything.

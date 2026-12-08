@@ -24,6 +24,8 @@ export interface Calendar {
    * Missing = in person.
    */
   remote?: boolean;
+  /** Position in the calendar list (lower first). Stored per calendar so reordering syncs. */
+  order?: number;
 }
 
 /**

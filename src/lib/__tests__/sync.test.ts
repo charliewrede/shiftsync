@@ -135,6 +135,20 @@ describe('mergeDocs', () => {
   });
 });
 
+describe('calendar changes across devices', () => {
+  it('syncs a reordered list and a calendar added on the other device', () => {
+    const start = device({ ...defaultState(), calendars: defaultState().calendars.map((c, i) => ({ ...c, order: i })) });
+    // Mac moves "Personal" to the top.
+    const macCals = [...start.state.calendars];
+    const personal = macCals.splice(3, 1)[0]!;
+    const mac = change(start, { ...start.state, calendars: [personal, ...macCals].map((c, i) => ({ ...c, order: i })) }, 200);
+    // Phone adds a new job at the end.
+    const phone = change(start, { ...start.state, calendars: [...start.state.calendars, { id: 'gym', name: 'Gym', color: '#000000', kind: 'personal' as const, visible: true, order: 5 }] }, 210);
+    const merged = mergeDocs(phone, mac);
+    expect(merged.state.calendars.map((c) => c.id)).toEqual(['personal', 'job-1', 'job-2', 'job-3', 'errands', 'gym']);
+  });
+});
+
 describe('joining', () => {
   it('drops untouched starter calendars but keeps used or renamed ones', () => {
     const s = defaultState();

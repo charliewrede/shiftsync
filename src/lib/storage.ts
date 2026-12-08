@@ -9,6 +9,12 @@ import { defaultCheckIns } from './checkins';
 
 export const STORAGE_KEY = 'shiftsync:v1';
 
+/** The first palette color no calendar uses yet (cycles once all are taken). */
+export function nextColor(calendars: Pick<Calendar, 'color'>[]): string {
+  const used = new Set(calendars.map((c) => c.color.toLowerCase()));
+  return PALETTE.find((p) => !used.has(p)) ?? PALETTE[calendars.length % PALETTE.length]!;
+}
+
 /** Google Calendar–style palette, chosen to stay distinct for color-blind users. */
 export const PALETTE = ['#039be5', '#e67c73', '#33b679', '#8e24aa', '#f6bf26', '#f4511e', '#3f51b5', '#0b8043', '#d50000', '#616161'];
 
@@ -58,6 +64,7 @@ function normalizeCalendar(raw: unknown, i: number): Calendar | null {
     visible: raw.visible !== false,
   };
   if (raw.remote === true) cal.remote = true;
+  if (typeof raw.order === 'number' && Number.isFinite(raw.order)) cal.order = raw.order;
   const pay = normalizePay(raw.pay);
   if (pay) cal.pay = pay;
   // Before pay plans, a job had a single `hourlyRate`.
@@ -129,7 +136,9 @@ export function normalizeState(raw: unknown): AppState {
   const calendars = Array.isArray(raw.calendars)
     ? raw.calendars.map(normalizeCalendar).filter((c): c is Calendar => c !== null)
     : [];
-  const finalCalendars = calendars.length ? calendars : base.calendars;
+  // Stable sort by the user's chosen order; calendars without one keep their place at the end.
+  const sorted = calendars.map((c, i) => ({ c, i })).sort((a, b) => (a.c.order ?? Infinity) - (b.c.order ?? Infinity) || a.i - b.i).map((x) => x.c);
+  const finalCalendars = sorted.length ? sorted : base.calendars;
   const ids = new Set(finalCalendars.map((c) => c.id));
   const events = Array.isArray(raw.events) ? raw.events.map((e) => normalizeEvent(e, ids)).filter((e): e is CalEvent => e !== null) : [];
   const s = isObj(raw.settings) ? raw.settings : {};

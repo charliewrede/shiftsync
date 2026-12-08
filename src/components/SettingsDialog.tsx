@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import type { Store } from '../state/useStore';
-import type { Calendar, PayPlan, PayRate } from '../lib/types';
-import { newRate, stipendPerMonth, stipendPerWeek } from '../lib/pay';
-import { PALETTE, parseBackup, serializeBackup } from '../lib/storage';
+import { parseBackup, serializeBackup } from '../lib/storage';
+import { PayEditor } from './PayEditor';
+import { CalendarDialog } from './CalendarDialog';
 import { sampleState } from '../lib/sample';
 import { formatDuration, toDateKey, uid } from '../lib/dates';
 import { notificationsSupported, requestNotificationPermission, showSystemNotification } from '../lib/notifications';
@@ -42,7 +42,7 @@ export function SettingsDialog({ store, sync, initialTab = 'calendars', onClose,
         ))}
       </div>
       <div role="tabpanel">
-        {tab === 'calendars' && <CalendarsTab store={store} />}
+        {tab === 'calendars' && <CalendarsTab store={store} notify={notify} />}
         {tab === 'notifications' && <RemindersTab store={store} notify={notify} />}
         {tab === 'chores' && <ChoresTab store={store} />}
         {tab === 'sync' && <SyncSettings sync={sync} hasData={store.state.events.length > 0} notify={notify} />}
@@ -52,34 +52,51 @@ export function SettingsDialog({ store, sync, initialTab = 'calendars', onClose,
   );
 }
 
-function CalendarsTab({ store }: { store: Store }) {
+function CalendarsTab({ store, notify }: { store: Store; notify: Props['notify'] }) {
   const { calendars, events } = store.state;
+  const [adding, setAdding] = useState<'job' | 'personal' | null>(null);
   return (
     <div>
-      <p className="muted">Rename your jobs, pick colors, mark remote jobs, and set how each job pays to see weekly pay estimates.</p>
+      <p className="muted">Add jobs and personal calendars, rename them, pick colors, put them in the order you like, and set where and how each job pays.</p>
+      <div className="button-row add-calendar-row">
+        <button type="button" className="btn btn-outline" onClick={() => setAdding('job')}>
+          <Icon name="plus" size={18} /> Add job
+        </button>
+        <button type="button" className="btn btn-outline" onClick={() => setAdding('personal')}>
+          <Icon name="plus" size={18} /> Add personal calendar
+        </button>
+      </div>
       <ul className="calendar-editor">
-        {calendars.map((c) => {
+        {calendars.map((c, i) => {
           const count = events.filter((e) => e.calendarId === c.id).length;
           return (
             <li key={c.id}>
               <div className="calendar-row">
-              <input type="color" value={c.color} onChange={(e) => store.updateCalendar(c.id, { color: e.target.value })} aria-label={`${c.name} color`} className="color-input" />
-              <input className="grow" value={c.name} onChange={(e) => store.updateCalendar(c.id, { name: e.target.value })} aria-label="Calendar name" maxLength={60} />
-              <select value={c.kind} onChange={(e) => store.updateCalendar(c.id, { kind: e.target.value as 'job' | 'personal' })} aria-label="Type">
-                <option value="job">Job</option>
-                <option value="personal">Personal</option>
-              </select>
-              <button
-                type="button"
-                className="icon-btn small"
-                aria-label={`Delete ${c.name}`}
-                disabled={calendars.length <= 1}
-                onClick={() => {
-                  if (confirm(`Delete “${c.name}”${count ? ` and its ${count} event${count > 1 ? 's' : ''}` : ''}?`)) store.deleteCalendar(c.id);
-                }}
-              >
-                <Icon name="trash" size={18} />
-              </button>
+                <span className="reorder">
+                  <button type="button" className="icon-btn tiny" aria-label={`Move ${c.name} up`} disabled={i === 0} onClick={() => store.moveCalendar(c.id, -1)}>
+                    <Icon name="up" size={16} />
+                  </button>
+                  <button type="button" className="icon-btn tiny" aria-label={`Move ${c.name} down`} disabled={i === calendars.length - 1} onClick={() => store.moveCalendar(c.id, 1)}>
+                    <Icon name="down" size={16} />
+                  </button>
+                </span>
+                <input type="color" value={c.color} onChange={(e) => store.updateCalendar(c.id, { color: e.target.value })} aria-label={`${c.name} color`} className="color-input" />
+                <input className="grow" value={c.name} onChange={(e) => store.updateCalendar(c.id, { name: e.target.value })} aria-label="Calendar name" maxLength={60} />
+                <select value={c.kind} onChange={(e) => store.updateCalendar(c.id, { kind: e.target.value as 'job' | 'personal' })} aria-label="Type">
+                  <option value="job">Job</option>
+                  <option value="personal">Personal</option>
+                </select>
+                <button
+                  type="button"
+                  className="icon-btn small"
+                  aria-label={`Delete ${c.name}`}
+                  disabled={calendars.length <= 1}
+                  onClick={() => {
+                    if (confirm(`Delete “${c.name}”${count ? ` and its ${count} event${count > 1 ? 's' : ''}` : ''}?`)) store.deleteCalendar(c.id);
+                  }}
+                >
+                  <Icon name="trash" size={18} />
+                </button>
               </div>
               {c.kind === 'job' && (
                 <label className="field inline job-location">
@@ -96,100 +113,23 @@ function CalendarsTab({ store }: { store: Store }) {
           );
         })}
       </ul>
-      <button
-        type="button"
-        className="btn btn-outline"
-        onClick={() => store.addCalendar({ name: `Job ${calendars.filter((c) => c.kind === 'job').length + 1}`, color: PALETTE[calendars.length % PALETTE.length]!, kind: 'job', visible: true })}
-      >
-        <Icon name="plus" size={18} /> Add calendar
-      </button>
-    </div>
-  );
-}
-
-type PayKind = 'none' | 'rates' | 'stipend';
-
-/** How one job pays: shift-type rates (hourly or per shift) or a fixed stipend. */
-function PayEditor({ calendar, onChange }: { calendar: Calendar; onChange: (pay: PayPlan | undefined) => void }) {
-  const pay = calendar.pay;
-  const kind: PayKind = pay?.type ?? 'none';
-  const amountInput = (value: number, set: (n: number) => void, label: string) => (
-    <label className="rate">
-      $
-      <input type="number" min={0} step={0.25} inputMode="decimal" value={value || ''} placeholder="0" onChange={(e) => set(Math.max(0, Number(e.target.value) || 0))} aria-label={label} />
-    </label>
-  );
-  const setRates = (rates: PayRate[]) => onChange({ type: 'rates', rates });
-
-  return (
-    <div className="pay-editor">
-      <label className="field inline">
-        <span>Pay</span>
-        <select
-          value={kind}
-          aria-label={`How ${calendar.name} pays`}
-          onChange={(e) => {
-            const k = e.target.value as PayKind;
-            if (k === 'none') onChange(undefined);
-            else if (k === 'rates') onChange({ type: 'rates', rates: [newRate()] });
-            else onChange({ type: 'stipend', amount: 0, period: 'month' });
+      {adding && (
+        <CalendarDialog
+          calendars={calendars}
+          initialKind={adding}
+          onClose={() => setAdding(null)}
+          onAdd={(draft) => {
+            store.addCalendar(draft);
+            setAdding(null);
+            notify(`Added “${draft.name}”`);
           }}
-        >
-          <option value="none">Not tracked</option>
-          <option value="rates">By the hour / shift</option>
-          <option value="stipend">Fixed stipend</option>
-        </select>
-      </label>
-
-      {pay?.type === 'rates' && (
-        <>
-          <ul className="rate-list">
-            {pay.rates.map((r, i) => {
-              const update = (patch: Partial<PayRate>) => setRates(pay.rates.map((x) => (x.id === r.id ? { ...x, ...patch } : x)));
-              return (
-                <li key={r.id}>
-                  <input className="grow" value={r.name} onChange={(e) => update({ name: e.target.value })} aria-label="Shift type name" placeholder="Shift type, e.g. Lead" maxLength={40} />
-                  {amountInput(r.amount, (amount) => update({ amount }), `${r.name || 'Rate'} amount`)}
-                  <select value={r.per} onChange={(e) => update({ per: e.target.value as PayRate['per'] })} aria-label={`${r.name || 'Rate'} unit`}>
-                    <option value="hour">per hour</option>
-                    <option value="shift">per shift</option>
-                  </select>
-                  {i === 0 && pay.rates.length > 1 ? <span className="tag" title="New shifts use this rate unless you pick another">default</span> : <span className="tag-spacer" />}
-                  <button type="button" className="icon-btn small" aria-label={`Remove ${r.name || 'rate'}`} disabled={pay.rates.length <= 1} onClick={() => setRates(pay.rates.filter((x) => x.id !== r.id))}>
-                    <Icon name="close" size={16} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <button type="button" className="btn btn-text small" onClick={() => setRates([...pay.rates, newRate('', 0)])}>
-            <Icon name="plus" size={16} /> Add a pay rate
-          </button>
-          {pay.rates.length > 1 && <p className="hint">Pick the rate for each shift in the event editor. Shifts without one use the first rate.</p>}
-        </>
-      )}
-
-      {pay?.type === 'stipend' && (
-        <div className="rate-list">
-          <div className="stipend-row">
-            {amountInput(pay.amount, (amount) => onChange({ ...pay, amount }), `${calendar.name} stipend amount`)}
-            <select value={pay.period} onChange={(e) => onChange({ ...pay, period: e.target.value as 'month' | 'week' })} aria-label="Stipend period">
-              <option value="month">per month</option>
-              <option value="week">per week</option>
-            </select>
-          </div>
-          {pay.amount > 0 && (
-            <p className="hint">
-              Counted as about {usd(stipendPerWeek(pay))} a week ({usd(stipendPerMonth(pay))} a month), no matter how many hours you work. The weekly review also shows what that works out to per hour.
-            </p>
-          )}
-        </div>
+        />
       )}
     </div>
   );
 }
 
-const usd = (n: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+
 
 function RemindersTab({ store, notify }: { store: Store; notify: Props['notify'] }) {
   const s = store.state.settings;

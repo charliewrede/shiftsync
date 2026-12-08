@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.0] - 2026-12-08
+
+### Added
+- **Add jobs and personal calendars anytime**, from the sidebar (**+ Add a job or calendar**), **Settings → Calendars** (**Add job** / **Add personal calendar**), or **+ New calendar…** in the event editor (the new calendar is selected for that event).
+- The add form sets everything up front: Job or Personal, name, color (swatches or any custom color), and for jobs, work location and full pay options.
+- **Reorder calendars** with ▲▼ in **Settings → Calendars**. The order syncs between devices.
+- 3 new unit tests (92 total).
+
+### Changed
+- New calendars get the first color not already in use.
+
 ## [1.4.0] - 2026-12-08
 
 ### Added

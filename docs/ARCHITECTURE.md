@@ -53,7 +53,7 @@ Defined in [`src/lib/types.ts`](../src/lib/types.ts):
 ```ts
 AppState {
   version: 1
-  calendars: Calendar[]   // jobs + personal calendars: name, color, kind, visible, pay?
+  calendars: Calendar[]   // jobs + personal calendars: name, color, kind, visible, pay?, remote?, order?
   events:    CalEvent[]   // the source of truth, one per one-off event or per repeating series
   settings:  Settings     // week start, reminders, check-ins, errand window/buffer/templates
 }
@@ -179,6 +179,8 @@ Optional; enabled when the build has `VITE_SYNC_URL` set. Pieces:
 
 **Change tracking without touching the data model.** Sync keeps its own metadata in `localStorage` (`shiftsync:sync`): a timestamp per item (`cal:<id>`, `ev:<id>`, `settings`) and a tombstone per deleted item. The engine diffs the previous and next `AppState` after each change (`trackChanges`) to update them, so `useStore`, the editors and `normalizeState` don't know sync exists, and existing data needs no migration. Turning sync on stamps every existing item.
 
+**Calendar order** is stored as an `order` number on each calendar (and `normalizeState` sorts by it), not as array position, so a reorder is an ordinary per-item change that merges like any edit.
+
 **Merging.** `mergeDocs` picks, per item, the side with the most recent change; a tombstone beats an edit only if it's newer. Exact ties go to the server copy, so every device converges. Settings merge as one unit, except per-device fields (`notificationsEnabled`, `lastExportAt`). The result goes through `normalizeState`, which also drops events whose calendar was deleted elsewhere. Tombstones are kept for 180 days.
 
 **Protocol.** The server is a compare-and-set register: `PUT {baseRev, data}` succeeds only if `baseRev` is still current (Durable Objects serialize requests per space, so this is race-free); otherwise it returns `409`, and the client fetches, merges and retries. `GET ?rev=N` answers `{unchanged: true}` when nothing changed, which keeps polling cheap.
@@ -204,7 +206,7 @@ Optional; enabled when the build has `VITE_SYNC_URL` set. Pieces:
 ## Testing
 
 ```bash
-npm test          # 89 tests, < 1 s
+npm test          # 92 tests, < 1 s
 npm run typecheck # strict TS, noUncheckedIndexedAccess
 ```
 
