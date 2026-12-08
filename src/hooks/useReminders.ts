@@ -1,14 +1,16 @@
 /**
  * While ShiftSync is open, check every 30 seconds (and whenever the tab
- * becomes visible again) for due reminders and the Sunday planning prompt.
+ * becomes visible again) for due event reminders and check-ins.
  */
 import { useEffect, useRef } from 'react';
-import type { AppState } from '../lib/types';
+import type { AppState, CheckIn } from '../lib/types';
 import { dueReminders, reminderText, showSystemNotification } from '../lib/notifications';
-import { planningWeekStart, timeToMinutes, toDateKey } from '../lib/dates';
+import { toDateKey } from '../lib/dates';
+import { checkInMessage, dueCheckIns, type CheckInMessage } from '../lib/checkins';
 
 const LAST_CHECK_KEY = 'shiftsync:lastReminderCheck';
-const SUNDAY_KEY = 'shiftsync:sundayNotified';
+/** Which check-ins already fired today: `{ [id]: 'YYYY-MM-DD' }`. */
+const CHECKIN_KEY = 'shiftsync:checkInsFired';
 /** On launch, catch up on reminders missed in at most this window. */
 const CATCH_UP_MS = 10 * 60 * 1000;
 const INTERVAL_MS = 30 * 1000;
@@ -16,14 +18,25 @@ const INTERVAL_MS = 30 * 1000;
 export interface ReminderCallbacks {
   /** In-app toast. */
   onReminder: (title: string, body: string) => void;
-  onSundayPrompt: () => void;
+  /** A check-in fired. */
+  onCheckIn: (checkIn: CheckIn, message: CheckInMessage) => void;
 }
 
-export function isSundayPromptDue(state: AppState, now: Date): boolean {
-  const { sundayPrompt, lastPlannedWeek, weekStartsOn } = state.settings;
-  if (!sundayPrompt.enabled || now.getDay() !== 0) return false;
-  if (lastPlannedWeek === toDateKey(planningWeekStart(now, weekStartsOn))) return false;
-  return now.getHours() * 60 + now.getMinutes() >= timeToMinutes(sundayPrompt.time);
+function firedToday(): Record<string, string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHECKIN_KEY) ?? '{}') as unknown;
+    return typeof v === 'object' && v !== null ? (v as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Check-ins due now that haven't fired today, with what each should say. */
+export function pendingCheckIns(state: AppState, now: Date, fired: Record<string, string>): { checkIn: CheckIn; message: CheckInMessage | null }[] {
+  const today = toDateKey(now);
+  return dueCheckIns(state.settings.checkIns, now, state.settings.weekStartsOn)
+    .filter((c) => fired[c.id] !== today)
+    .map((checkIn) => ({ checkIn, message: checkInMessage(checkIn, state, now) }));
 }
 
 export function useReminders(state: AppState, enabled: boolean, callbacks: ReminderCallbacks): void {
@@ -51,12 +64,18 @@ export function useReminders(state: AppState, enabled: boolean, callbacks: Remin
       }
 
       const today = toDateKey(now);
-      if (isSundayPromptDue(s, now) && localStorage.getItem(SUNDAY_KEY) !== today) {
-        localStorage.setItem(SUNDAY_KEY, today);
-        cbRef.current.onSundayPrompt();
-        if (s.settings.notificationsEnabled) {
-          void showSystemNotification('Plan your week', 'Add your shifts and fit in errands for the week ahead.', `sunday-${today}`);
+      const fired = firedToday();
+      const pending = pendingCheckIns(s, now, fired);
+      if (pending.length) {
+        // Forget other days, then mark these as done for today (even if there's nothing to say).
+        const next = Object.fromEntries(Object.entries(fired).filter(([, day]) => day === today));
+        for (const { checkIn, message } of pending) {
+          next[checkIn.id] = today;
+          if (!message) continue;
+          cbRef.current.onCheckIn(checkIn, message);
+          if (s.settings.notificationsEnabled) void showSystemNotification(message.title, message.body, `checkin-${checkIn.id}-${today}`);
         }
+        localStorage.setItem(CHECKIN_KEY, JSON.stringify(next));
       }
     };
 

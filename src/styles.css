@@ -135,6 +135,20 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .job-location { flex-wrap: wrap; margin: 6px 0 0; }
 .job-location .muted { flex-basis: 100%; }
 
+/* ---------- check-ins ---------- */
+.checkins { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.checkin { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.checkin.is-off { opacity: 0.6; }
+.checkin-row { display: flex; align-items: center; gap: 8px; }
+.checkin-row.wrap { flex-wrap: wrap; gap: 4px 16px; }
+.checkin-row .field.inline { margin: 0; }
+.checkin-row .grow { flex: 1; min-width: 0; }
+.day-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.day-chip { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 500; font-size: 13px; padding: 0; }
+.day-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.day-presets { display: inline-flex; gap: 10px; margin-left: 4px; }
+.checkin-summary { margin: 0 !important; }
+
 /* ---------- sync ---------- */
 .sync-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; border-radius: 999px; }
 .sync-pill:hover { background: var(--primary-tonal); color: var(--text); }

@@ -55,7 +55,7 @@ AppState {
   version: 1
   calendars: Calendar[]   // jobs + personal calendars: name, color, kind, visible, pay?
   events:    CalEvent[]   // the source of truth, one per one-off event or per repeating series
-  settings:  Settings     // week start, reminders, Sunday prompt, errand window/buffer/templates
+  settings:  Settings     // week start, reminders, check-ins, errand window/buffer/templates
 }
 
 CalEvent {
@@ -138,7 +138,9 @@ Constraint: **web pages can't run code or show notifications while closed**, exc
 ShiftSync is deliberately server-free (no accounts, no hosting cost, no personal data stored anywhere), so it uses two layers:
 
 1. **In-app** ([`src/hooks/useReminders.ts`](../src/hooks/useReminders.ts), [`src/lib/notifications.ts`](../src/lib/notifications.ts)): every 30 s and whenever the tab becomes visible, `dueReminders(events, since, now)` returns reminders whose fire time falls in `(since, now]`. `since` is persisted, so each reminder fires once, and capped to 10 minutes back, so reopening the app doesn't flood you. Each one shows a toast, plus a system notification through the service worker (required for installed iOS/Android web apps) when enabled. Notification `tag`s deduplicate across open tabs.
-2. **Native, via calendar export** ([`src/lib/ics.ts`](../src/lib/ics.ts)): every exported event carries its reminder as a `VALARM`, and an optional weekly `RRULE:FREQ=WEEKLY;BYDAY=SU` event provides the Sunday “plan your week” alarm. Once imported, the phone's calendar app delivers these with no dependency on ShiftSync.
+2. **Native, via calendar export** ([`src/lib/ics.ts`](../src/lib/ics.ts)): every exported event carries its reminder as a `VALARM`, and each enabled check-in becomes a repeating event (`RRULE:FREQ=WEEKLY;INTERVAL=n;BYDAY=…;WKST=…`) with an alarm at its start. Once imported, the phone's calendar app delivers these with no dependency on ShiftSync.
+
+**Check-ins** ([`src/lib/checkins.ts`](../src/lib/checkins.ts)) generalize the original fixed Sunday prompt: a list of `{ kind, days, time, everyWeeks, startDate, enabled }`. `isCheckInDay` handles every-N-weeks by counting whole weeks (using the user's week start) from `startDate`'s week, and the export writes the matching `WKST` so calendar apps count the same way. `useReminders` fires each due check-in at most once per day per device (fired ids are kept in `localStorage`), and `checkInMessage` builds the text: a “plan your week” check-in stays quiet once that week is planned, while schedule check-ins summarize the day with `agendaText`. Old data is migrated in `normalizeState`: the Sunday prompt becomes a check-in with id `sunday-planning`, whose export keeps the old UID so re-exporting updates instead of duplicating.
 
 **Upgrade path:** a tiny serverless worker (e.g. a Cloudflare Worker with a cron trigger and Web Push) could add true push notifications without changing the data model. It's listed on the roadmap; it would require storing reminder times server-side.
 
@@ -202,11 +204,11 @@ Optional; enabled when the build has `VITE_SYNC_URL` set. Pieces:
 ## Testing
 
 ```bash
-npm test          # 79 tests, < 1 s
+npm test          # 89 tests, < 1 s
 npm run typecheck # strict TS, noUncheckedIndexedAccess
 ```
 
-- Unit tests live in [`src/lib/__tests__`](../src/lib/__tests__) and cover recurrence (intervals, COUNT vs EXDATE, UNTIL, month-end, leap years, DST, overnight shifts), series editing (all three scopes, count splitting, drag across weekdays), planning, `.ics` output (escaping, folding, RRULE/EXDATE/VALARM, incremental export), storage validation and backups, reminder timing, and the Sunday-prompt rule.
+- Unit tests live in [`src/lib/__tests__`](../src/lib/__tests__) and cover recurrence (intervals, COUNT vs EXDATE, UNTIL, month-end, leap years, DST, overnight shifts), series editing (all three scopes, count splitting, drag across weekdays), planning, `.ics` output (escaping, folding, RRULE/EXDATE/VALARM, incremental export), storage validation and backups, reminder timing, check-in schedules (days, intervals, next occurrence), messages and migration.
 - **Tests run with `TZ=America/Denver`** (set in `vite.config.ts`), a zone that observes DST, and a guard test fails if that ever stops being true. Without it, DST bugs pass silently on CI machines running UTC.
 - Sync was tested end-to-end with two isolated Chrome profiles against `wrangler dev`: linking from the welcome screen, live edits, simultaneous offline edits on both devices, calendar deletion, reload, and *Turn off everywhere* unlinking the other device.
 - The UI was exercised end-to-end in Chrome (desktop, iPhone viewport, dark mode) during development: onboarding, create/persist/validate, delete-one + undo, views, search, planner, export file contents, and no console errors.

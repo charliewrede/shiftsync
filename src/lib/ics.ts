@@ -10,8 +10,9 @@
  * ShiftSync stores them: a 9:00 shift is 9:00 wherever the phone is, and
  * repeating shifts don't drift by an hour when daylight saving changes.
  */
-import type { AppState, CalEvent, Calendar } from './types';
-import { addDays, addMinutes, dateOf, formatLocal, parseLocal, timeOf, toDateKey } from './dates';
+import type { AppState, CalEvent, Calendar, CheckIn } from './types';
+import { addMinutes, dateOf, formatLocal, parseLocal, timeOf } from './dates';
+import { nextCheckIn } from './checkins';
 
 const DAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
@@ -101,26 +102,35 @@ function eventLines(event: CalEvent, calendar: Calendar | undefined, stamp: stri
   return lines;
 }
 
-/** A weekly Sunday event whose alarm says "plan your week". */
-function sundayReminderLines(time: string, appUrl: string | undefined, now: Date, stamp: string): string[] {
-  // First occurrence: the coming Sunday (today if it's Sunday).
-  const daysUntilSunday = (7 - now.getDay()) % 7;
-  const sunday = toDateKey(addDays(now, daysUntilSunday));
-  const start = `${sunday}T${time}`;
-  const end = formatLocal(addMinutes(parseLocal(start), 15));
-  const description = `Open ShiftSync and plan your week: add shifts for each job, then let it fit in laundry, groceries and other errands.${appUrl ? `\n${appUrl}` : ''}`;
+const ICS_DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+const CHECK_IN_TEXT: Record<CheckIn['kind'], { summary: string; description: string }> = {
+  plan: { summary: 'Plan your week in ShiftSync', description: 'Open ShiftSync and plan your week: add shifts for each job, then let it fit in laundry, groceries and other errands.' },
+  today: { summary: 'Check today’s schedule in ShiftSync', description: 'Open ShiftSync to see what’s on today.' },
+  tomorrow: { summary: 'Check tomorrow’s schedule in ShiftSync', description: 'Open ShiftSync to see what’s on tomorrow.' },
+};
+
+/** A repeating calendar event whose alarm is the check-in. */
+function checkInLines(c: CheckIn, weekStartsOn: 0 | 1, appUrl: string | undefined, now: Date, stamp: string): string[] {
+  const first = nextCheckIn(c, now, weekStartsOn);
+  if (!first) return [];
+  const start = formatLocal(first);
+  const end = formatLocal(addMinutes(first, 15));
+  const text = CHECK_IN_TEXT[c.kind];
+  const rule = [`FREQ=WEEKLY`, ...(c.everyWeeks > 1 ? [`INTERVAL=${c.everyWeeks}`] : []), `BYDAY=${[...c.days].sort().map((d) => ICS_DAYS[d]).join(',')}`, `WKST=${weekStartsOn === 0 ? 'SU' : 'MO'}`];
   return [
     'BEGIN:VEVENT',
-    'UID:sunday-planning@shiftsync',
+    // Keep the UID the old Sunday prompt used, so re-exporting it updates instead of duplicating.
+    `UID:${c.id === 'sunday-planning' ? 'sunday-planning' : `checkin-${c.id}`}@shiftsync`,
     `DTSTAMP:${stamp}`,
     'SEQUENCE:0',
     `DTSTART:${icsDateTime(start)}`,
     `DTEND:${icsDateTime(end)}`,
-    'SUMMARY:Plan your week in ShiftSync',
-    `DESCRIPTION:${escapeText(description)}`,
+    `SUMMARY:${escapeText(text.summary)}`,
+    `DESCRIPTION:${escapeText(`${text.description}${appUrl ? `\n${appUrl}` : ''}`)}`,
     ...(appUrl ? [`URL:${appUrl}`] : []),
-    'RRULE:FREQ=WEEKLY;BYDAY=SU',
-    ...alarmLines(0, 'Plan your week in ShiftSync'),
+    `RRULE:${rule.join(';')}`,
+    ...alarmLines(0, text.summary),
     'END:VEVENT',
   ];
 }
@@ -130,8 +140,9 @@ export interface ExportOptions {
   changedSince?: string;
   /** Limit to these calendars. Default: all calendars. */
   calendarIds?: string[];
-  includeSundayReminder?: boolean;
-  /** Link included in the Sunday reminder. */
+  /** Add the enabled check-ins as repeating events with alarms. */
+  includeCheckIns?: boolean;
+  /** Link included in check-in events. */
   appUrl?: string;
   now?: Date;
 }
@@ -147,7 +158,7 @@ export function buildIcs(state: AppState, options: ExportOptions = {}): { ics: s
   );
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ShiftSync//ShiftSync 1.0//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:ShiftSync'];
   for (const event of events) lines.push(...eventLines(event, calendarsById.get(event.calendarId), stamp));
-  if (options.includeSundayReminder) lines.push(...sundayReminderLines(state.settings.sundayPrompt.time, options.appUrl, now, stamp));
+  if (options.includeCheckIns) for (const c of state.settings.checkIns) lines.push(...checkInLines(c, state.settings.weekStartsOn, options.appUrl, now, stamp));
   lines.push('END:VCALENDAR');
   return { ics: lines.map(foldLine).join('\r\n') + '\r\n', eventCount: events.length };
 }

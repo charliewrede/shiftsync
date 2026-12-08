@@ -26,7 +26,7 @@
 
 ## Why I built this
 
-Juggling three part-time jobs means three separate schedules, none of which live in the same place, and that makes double-bookings and forgotten groceries easy. ShiftSync puts everything in **one Google Calendar–style view**. It **warns me when shifts overlap**, **nudges me every Sunday** to plan the week, **finds time for laundry and groceries** around my shifts, and **sends everything to my iPhone's calendar** so I get reminders even when the app is closed.
+Juggling three part-time jobs means three separate schedules, none of which live in the same place, and that makes double-bookings and forgotten groceries easy. ShiftSync puts everything in **one Google Calendar–style view**. It **warns me when shifts overlap**, **nudges me on my schedule** (Sunday planning, a morning look at the day, whatever I set up), **finds time for laundry and groceries** around my shifts, and **sends everything to my iPhone's calendar** so I get reminders even when the app is closed.
 
 ## Features
 
@@ -38,7 +38,7 @@ Juggling three part-time jobs means three separate schedules, none of which live
 | ⚠️ **Overlap warnings** | Double-booked shifts are outlined in red, listed in the sidebar, and flagged in the planner. Mark a job **remote** and it can overlap errands and personal events, but still not another job. |
 | 💵 **Hours & pay** | Weekly hours per job and estimated earnings. Each job can have **several pay rates** (e.g. $21/hr for tutoring, $31/hr for test prep), **flat per-shift pay**, or a **monthly stipend**. Pick the rate per shift and see the breakdown in the weekly review. |
 | ✨ **Sunday planner** | A 3-step weekly routine: **Shifts** (add or copy last week's) → **Errands** (auto-fit laundry, groceries, etc. into free time) → **Review** (hours, pay, overlaps, export). |
-| 🔔 **Reminders** | Notifications while the app is open, plus **phone-native alarms** via calendar export (see [how notifications work](#how-notifications-work)). |
+| 🔔 **Reminders & check-ins** | Per-event reminders, plus **check-ins** you schedule yourself: “plan my week”, today’s or tomorrow’s schedule, on any days, at any time, every 1–4 weeks. Delivered while the app is open, and as **phone-native alarms** via calendar export (see [how notifications work](#how-notifications-work)). |
 | 🔄 **Sync across devices** | Link your iPhone and computer with a private sync code: no account. Changes show up in seconds, work offline, and are **end-to-end encrypted**. |
 | 📱 **Works great on iPhone** | Installable to the Home Screen, works offline, and uses bottom sheets, a drawer and a floating “+” button on small screens. |
 | 🌙 **Dark mode** | Follows your system setting. |
@@ -62,7 +62,7 @@ More screenshots: [event details](docs/screenshots/event-details.png) · [month]
 A website can't send notifications while it's closed unless it has a push server, and ShiftSync deliberately has none. Instead it uses two layers:
 
 1. **While ShiftSync is open**, it checks every 30 seconds and shows a system notification and an in-app toast for each reminder.
-2. **For reminders any time**, use **Send to iPhone Calendar**. It creates a standard `.ics` file where every event carries its reminder as an alarm, plus an optional weekly *“Plan your week”* alarm on Sundays. Add it to Apple Calendar once, and **your iPhone delivers the alerts natively**, even when ShiftSync is closed or offline.
+2. **For reminders any time**, use **Send to iPhone Calendar**. It creates a standard `.ics` file where every event carries its reminder as an alarm, plus your **check-ins** (for example *“Plan your week”* on Sundays, or a weekday-morning schedule check) as repeating alarms. Add it to Apple Calendar once, and **your iPhone delivers the alerts natively**, even when ShiftSync is closed or offline.
 
 Details and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#notifications).
 
@@ -112,7 +112,7 @@ Then build the app with `VITE_SYNC_URL` set to that URL (for GitHub Pages, set t
 - **Custom domain logic** (no date library): recurrence expansion, conflict detection, free-time search, iCalendar export
 - **vite-plugin-pwa / Workbox** for offline support and home-screen install
 - **Cloudflare Workers + Durable Objects** for optional end-to-end encrypted sync (Web Crypto AES-GCM, HKDF)
-- **Vitest** with 79 unit tests, run in a daylight-saving time zone so DST edge cases are exercised
+- **Vitest** with 89 unit tests, run in a daylight-saving time zone so DST edge cases are exercised
 - **GitHub Actions** for CI (typecheck → test → build) and automatic deploys to **GitHub Pages**
 
 ## Project structure
@@ -128,6 +128,7 @@ src/
 │   ├── pay.ts            #   Pay rates, per-shift pay, stipends
 │   ├── ics.ts            #   iCalendar (.ics) export with alarms
 │   ├── notifications.ts  #   Reminder timing + browser notification wrapper
+│   ├── checkins.ts       #   Check-in schedules, messages and daily summaries
 │   ├── storage.ts        #   localStorage persistence, validation, backups
 │   ├── sync.ts           #   Sync codes, encryption, change tracking, merge
 │   ├── syncApi.ts        #   Sync server client

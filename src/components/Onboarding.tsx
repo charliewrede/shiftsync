@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Store } from '../state/useStore';
 import { sampleState } from '../lib/sample';
 import { hourlyPlan } from '../lib/pay';
+import { defaultCheckIns } from '../lib/checkins';
 import { Modal } from './Modal';
 import type { Sync } from '../state/useSync';
 import { JoinForm } from './SyncSettings';
@@ -11,7 +12,7 @@ export function Onboarding({ store, sync, onDone }: { store: Store; sync: Sync; 
   const jobs = store.state.calendars.filter((c) => c.kind === 'job');
   const [names, setNames] = useState(() => jobs.map(() => ''));
   const [rates, setRates] = useState(() => jobs.map(() => ''));
-  const [sundayTime, setSundayTime] = useState(store.state.settings.sundayPrompt.time);
+  const [sundayTime, setSundayTime] = useState(store.state.settings.checkIns.find((c) => c.kind === 'plan')?.time ?? '18:00');
   const [linking, setLinking] = useState(false);
 
   const start = () => {
@@ -19,7 +20,7 @@ export function Onboarding({ store, sync, onDone }: { store: Store; sync: Sync; 
       const rate = Number(rates[i]);
       store.updateCalendar(job.id, { name: names[i]!.trim() || job.name, pay: rate > 0 ? hourlyPlan(rate) : undefined });
     });
-    store.updateSettings({ sundayPrompt: { enabled: true, time: sundayTime } });
+    store.updateSettings({ checkIns: defaultCheckIns(sundayTime) });
     onDone({ sample: false });
   };
 

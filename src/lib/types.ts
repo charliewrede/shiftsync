@@ -106,6 +106,23 @@ export interface ChoreTemplate {
   durationMinutes: number;
 }
 
+export type CheckInKind = 'plan' | 'today' | 'tomorrow';
+
+/** A scheduled nudge: "plan my week", or a summary of today's / tomorrow's schedule. */
+export interface CheckIn {
+  id: string;
+  kind: CheckInKind;
+  /** Days of the week it fires, 0 = Sunday ... 6 = Saturday. */
+  days: number[];
+  /** `HH:mm`. */
+  time: string;
+  /** 1 = every week, 2 = every other week, ... (up to 4). */
+  everyWeeks: number;
+  /** `YYYY-MM-DD`; with `everyWeeks` > 1, the week containing this date is an "on" week. */
+  startDate: string;
+  enabled: boolean;
+}
+
 export interface Settings {
   /** 0 = Sunday, 1 = Monday. */
   weekStartsOn: 0 | 1;
@@ -113,11 +130,8 @@ export interface Settings {
   defaultReminderMinutes: number | null;
   /** Show desktop/phone notifications while the app is open. */
   notificationsEnabled: boolean;
-  sundayPrompt: {
-    enabled: boolean;
-    /** `HH:mm`, when the Sunday "plan your week" reminder fires. */
-    time: string;
-  };
+  /** Scheduled check-ins; empty = none. Replaces the old fixed Sunday prompt. */
+  checkIns: CheckIn[];
   /** Earliest / latest time auto-scheduled chores may be placed, `HH:mm`. */
   choreWindow: { start: string; end: string };
   /** Minutes of breathing room kept around shifts when placing chores. */

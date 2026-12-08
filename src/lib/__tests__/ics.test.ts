@@ -71,12 +71,34 @@ describe('buildIcs', () => {
     expect(ics).not.toContain('Day off');
   });
 
-  it('adds a weekly Sunday planning reminder starting on the coming Sunday', () => {
-    const text = unfold(buildIcs(state, { includeSundayReminder: true, appUrl: 'https://example.com/shiftsync/', now: d('2026-12-09T12:00') }).ics);
+  it('adds the default Sunday planning check-in, starting on the coming Sunday', () => {
+    const text = unfold(buildIcs(state, { includeCheckIns: true, appUrl: 'https://example.com/shiftsync/', now: d('2026-12-09T12:00') }).ics);
     expect(text).toContain('UID:sunday-planning@shiftsync');
     expect(text).toContain('DTSTART:20261213T180000'); // Sun Dec 13, default 18:00
     expect(text).toContain('DTEND:20261213T181500');
-    expect(text).toContain('RRULE:FREQ=WEEKLY;BYDAY=SU');
+    expect(text).toContain('RRULE:FREQ=WEEKLY;BYDAY=SU;WKST=MO');
     expect(text).toContain('TRIGGER:PT0M');
+  });
+
+  it('exports custom check-ins with intervals and skips disabled ones', () => {
+    const custom = {
+      ...state,
+      settings: {
+        ...state.settings,
+        checkIns: [
+          { id: 'am', kind: 'today' as const, days: [1, 3, 5], time: '07:30', everyWeeks: 1, startDate: '2026-12-01', enabled: true },
+          { id: 'biweekly', kind: 'plan' as const, days: [0], time: '17:00', everyWeeks: 2, startDate: '2026-12-20', enabled: true },
+          { id: 'off', kind: 'tomorrow' as const, days: [2], time: '21:00', everyWeeks: 1, startDate: '2026-12-01', enabled: false },
+        ],
+      },
+    };
+    const text = unfold(buildIcs(custom, { includeCheckIns: true, now: d('2026-12-09T12:00') }).ics);
+    expect(text).toContain('UID:checkin-am@shiftsync');
+    expect(text).toContain('DTSTART:20261211T073000'); // Wed 7:30 has passed, so Fri
+    expect(text).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR;WKST=MO');
+    expect(text).toContain('SUMMARY:Check today’s schedule in ShiftSync');
+    expect(text).toContain('DTSTART:20261220T170000'); // first "on" week starts at startDate
+    expect(text).toContain('RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=SU;WKST=MO');
+    expect(text).not.toContain('checkin-off');
   });
 });

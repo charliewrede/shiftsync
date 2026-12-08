@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { AppState } from '../lib/types';
+import { CHECK_IN_KINDS, describeCheckIn } from '../lib/checkins';
 import { buildIcs, downloadIcs } from '../lib/ics';
-import { formatTime, toDateKey } from '../lib/dates';
+import { toDateKey } from '../lib/dates';
 import { Icon, Modal } from './Modal';
 
 interface Props {
@@ -15,17 +16,18 @@ interface Props {
 export function ExportDialog({ state, onExported, onClose, notify }: Props) {
   const last = state.settings.lastExportAt;
   const [mode, setMode] = useState<'all' | 'changed'>(last ? 'changed' : 'all');
-  const [includeSunday, setIncludeSunday] = useState(!last);
+  const [includeCheckIns, setIncludeCheckIns] = useState(!last);
+  const activeCheckIns = state.settings.checkIns.filter((c) => c.enabled && c.days.length);
   const [calendarIds, setCalendarIds] = useState(() => new Set(state.calendars.map((c) => c.id)));
 
   const options = {
     changedSince: mode === 'changed' ? last : undefined,
     calendarIds: [...calendarIds],
-    includeSundayReminder: includeSunday && state.settings.sundayPrompt.enabled,
+    includeCheckIns: includeCheckIns && activeCheckIns.length > 0,
     appUrl: window.location.origin + import.meta.env.BASE_URL,
   };
   const preview = buildIcs(state, options);
-  const nothing = preview.eventCount === 0 && !options.includeSundayReminder;
+  const nothing = preview.eventCount === 0 && !options.includeCheckIns;
   const canShare = typeof navigator !== 'undefined' && 'canShare' in navigator;
 
   const makeFile = () => {
@@ -65,7 +67,7 @@ export function ExportDialog({ state, onExported, onClose, notify }: Props) {
         <>
           <span className="muted small">
             {preview.eventCount} event{preview.eventCount === 1 ? '' : 's'}
-            {options.includeSundayReminder ? ' + Sunday reminder' : ''}
+            {options.includeCheckIns ? ` + ${activeCheckIns.length} check-in${activeCheckIns.length === 1 ? '' : 's'}` : ''}
           </span>
           <span className="spacer" />
           {canShare && (
@@ -117,8 +119,12 @@ export function ExportDialog({ state, onExported, onClose, notify }: Props) {
       </fieldset>
 
       <label className="checkbox">
-        <input type="checkbox" checked={includeSunday} disabled={!state.settings.sundayPrompt.enabled} onChange={(e) => setIncludeSunday(e.target.checked)} />
-        Include the weekly “Plan your week” reminder (Sundays at {formatTime(`2000-01-01T${state.settings.sundayPrompt.time}`)}). You only need this once.
+        <input type="checkbox" checked={includeCheckIns && activeCheckIns.length > 0} disabled={!activeCheckIns.length} onChange={(e) => setIncludeCheckIns(e.target.checked)} />
+        <span>
+          {activeCheckIns.length
+            ? <>Include your check-ins as repeating alarms: {activeCheckIns.map((c) => `${CHECK_IN_KINDS.find((k) => k.kind === c.kind)?.label} (${describeCheckIn(c)})`).join('; ')}. You only need this once, or again after you change them.</>
+            : 'No check-ins are turned on (Settings → Reminders).'}
+        </span>
       </label>
 
       <details className="howto" open={!last}>

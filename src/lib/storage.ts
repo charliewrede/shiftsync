@@ -3,8 +3,9 @@
  * own device — there is no server and no account. Backups are plain JSON
  * files the user can download and restore (e.g. to move from laptop to phone).
  */
-import type { AppState, CalEvent, Calendar, ChoreTemplate, PayPlan, PayRate, Settings } from './types';
+import type { AppState, CalEvent, Calendar, CheckIn, ChoreTemplate, PayPlan, PayRate, Settings } from './types';
 import { uid } from './dates';
+import { defaultCheckIns } from './checkins';
 
 export const STORAGE_KEY = 'shiftsync:v1';
 
@@ -23,7 +24,7 @@ export function defaultSettings(): Settings {
     weekStartsOn: 1,
     defaultReminderMinutes: 60,
     notificationsEnabled: false,
-    sundayPrompt: { enabled: true, time: '18:00' },
+    checkIns: defaultCheckIns(),
     choreWindow: { start: '08:00', end: '21:00' },
     choreBufferMinutes: 30,
     choreTemplates: DEFAULT_CHORES.map((c) => ({ ...c })),
@@ -140,7 +141,8 @@ export function normalizeState(raw: unknown): AppState {
     weekStartsOn: s.weekStartsOn === 0 ? 0 : 1,
     defaultReminderMinutes: s.defaultReminderMinutes === null ? null : typeof s.defaultReminderMinutes === 'number' ? s.defaultReminderMinutes : d.defaultReminderMinutes,
     notificationsEnabled: s.notificationsEnabled === true,
-    sundayPrompt: { enabled: sp.enabled !== false, time: time(sp.time, d.sundayPrompt.time) },
+    // Before check-ins there was one fixed Sunday prompt; carry its time and on/off over.
+    checkIns: Array.isArray(s.checkIns) ? normalizeCheckIns(s.checkIns) : defaultCheckIns(time(sp.time, '18:00'), sp.enabled !== false),
     choreWindow: { start: time(cw.start, d.choreWindow.start), end: time(cw.end, d.choreWindow.end) },
     choreBufferMinutes: typeof s.choreBufferMinutes === 'number' && s.choreBufferMinutes >= 0 ? s.choreBufferMinutes : d.choreBufferMinutes,
     choreTemplates: Array.isArray(s.choreTemplates)
@@ -152,6 +154,26 @@ export function normalizeState(raw: unknown): AppState {
   if (typeof s.lastPlannedWeek === 'string') settings.lastPlannedWeek = s.lastPlannedWeek;
   if (typeof s.lastExportAt === 'string') settings.lastExportAt = s.lastExportAt;
   return { version: 1, calendars: finalCalendars, events, settings };
+}
+
+function normalizeCheckIns(list: unknown[]): CheckIn[] {
+  const seen = new Set<string>();
+  const out: CheckIn[] = [];
+  for (const raw of list) {
+    if (!isObj(raw) || typeof raw.id !== 'string' || seen.has(raw.id)) continue;
+    if (typeof raw.time !== 'string' || !/^\d{2}:\d{2}$/.test(raw.time)) continue;
+    seen.add(raw.id);
+    out.push({
+      id: raw.id,
+      kind: raw.kind === 'plan' || raw.kind === 'tomorrow' ? raw.kind : 'today',
+      days: Array.isArray(raw.days) ? [...new Set(raw.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : [],
+      time: raw.time,
+      everyWeeks: typeof raw.everyWeeks === 'number' && raw.everyWeeks >= 1 ? Math.min(4, Math.floor(raw.everyWeeks)) : 1,
+      startDate: typeof raw.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.startDate) ? raw.startDate : '2026-01-04',
+      enabled: raw.enabled !== false,
+    });
+  }
+  return out;
 }
 
 /** Returns saved state, or `null` on first run. */

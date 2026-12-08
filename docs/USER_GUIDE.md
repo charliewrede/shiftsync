@@ -35,7 +35,7 @@ The welcome screen asks for:
 
 - **Your three job names**, e.g. “Coffee Shop”, “Warehouse”, “Dog Walking”. Each gets its own color.
 - **Hourly rates** (optional), only used to estimate weekly pay. If a job pays different rates for different shifts, or pays a stipend, set that up afterwards in **Settings → Calendars** (see [Hours, pay and overlaps](#8-hours-pay-and-overlaps)).
-- **When to remind you to plan your week** (Sundays at 6:00 PM by default).
+- **When to remind you to plan your week** (Sundays at 6:00 PM by default). You can change this, or add more check-ins, later in **Settings → Reminders**.
 
 Already use ShiftSync on another device? Tap **Link it with a sync code** at the bottom instead, and type the code from that device's **Settings → Sync**. Your schedule loads and the two stay in sync.
 
@@ -88,7 +88,7 @@ The summary under the custom options (e.g. *“Every 2 weeks on Mon, Wed · 10 t
 
 ## 6. The Sunday planner
 
-Every Sunday a banner appears: **“It's Sunday. Plan the week of …”**. Click **Plan now** (or **Plan week** in the toolbar, or press <kbd>p</kbd>) anytime.
+On the days you have a **Plan my week** check-in (Sundays by default; see [check-ins](#check-ins)), a banner appears: **“Planning time. Plan the week of …”**. Click **Plan now** (or **Plan week** in the toolbar, or press <kbd>p</kbd>) anytime.
 
 **Step 1: Shifts.** Each job gets a card with its shifts for the week and total hours.
 - **Add shift** opens the editor already set to that job and your usual times.
@@ -113,7 +113,7 @@ ShiftSync can notify you while it's open. For reminders when it's closed, it han
 **First time:**
 1. *(Recommended)* In the iPhone **Calendar** app, tap **Calendars → Add Calendar** and create one called **ShiftSync**. This keeps ShiftSync events separate and easy to refresh.
 2. In ShiftSync, open **Send to iPhone Calendar** (sidebar, or the last planner step).
-3. Leave **Everything** selected and **Include the weekly “Plan your week” reminder** checked.
+3. Leave **Everything** selected and **Include your check-ins** checked.
 4. Tap **Download .ics** (or **Share… → Calendar**). iOS shows the events. Tap **Add All** and choose the **ShiftSync** calendar.
 5. Make sure **Settings → Notifications → Calendar** is allowed on your iPhone.
 
@@ -125,6 +125,19 @@ ShiftSync can notify you while it's open. For reminders when it's closed, it han
 > **If nothing happens when you tap Download** in the Home Screen app, open the same address in regular Safari and export from there. iOS sometimes handles downloads differently in installed web apps.
 
 **Notifications while ShiftSync is open:** turn them on in **Settings → Reminders**. On iPhone this only works from the Home Screen app (iOS 16.4+).
+
+### Check-ins
+
+Check-ins are reminders *you* schedule, as often or as rarely as you like. Set them up in **Settings → Reminders → Check-ins**. Each one has:
+
+- **What:** *Plan my week* (opens the planning banner until that week is planned), *Today’s schedule*, or *Tomorrow’s schedule* (a summary like “6h of work · 9:00 AM Tutoring, 3:00 PM Cafe”).
+- **Days:** tap the day circles, or use **Every day**, **Weekdays** or **Weekends**.
+- **Time.**
+- **Repeat:** every week, or every 2, 3 or 4 weeks. For every few weeks, **Starting** picks which week counts first.
+
+Examples: *Today’s schedule* on weekdays at 7:30 AM, *Tomorrow’s schedule* every evening at 9 PM, *Plan my week* every other Sunday. Add as many as you want, switch any off with its checkbox, or delete them all for no check-ins.
+
+While ShiftSync is open, a check-in shows a message (and a notification, if turned on). For alerts when it's closed, **Send to iPhone Calendar** with **Include your check-ins** checked. Calendar alarms can't include your live schedule, so they just say “Check today's schedule in ShiftSync”. If you change or remove a check-in after exporting, delete the old one in Apple Calendar and export again.
 
 ## 8. Hours, pay and overlaps
 
@@ -151,7 +164,7 @@ ShiftSync can notify you while it's open. For reminders when it's closed, it han
 Open **Settings** (gear icon; on iPhone it's at the bottom of the ☰ menu):
 
 - **Calendars**: rename, recolor, set type (Job/Personal) and how the job pays (rates or stipend), add or delete calendars. Deleting a calendar deletes its events (you can undo).
-- **Reminders**: notifications while open, default reminder, Sunday prompt on/off and time, whether weeks start on Sunday or Monday.
+- **Reminders**: notifications while open, default reminder, [check-ins](#check-ins), whether weeks start on Sunday or Monday.
 - **Errands**: hours errands can be scheduled, buffer around shifts, your errand list and durations.
 - **Data**: backups, sample data, erase everything.
 

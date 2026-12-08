@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.0] - 2026-12-08
+
+### Added
+- **Check-ins** replace the fixed Sunday prompt. In **Settings → Reminders**, add as many as you like (or none): *Plan my week*, *Today’s schedule* or *Tomorrow’s schedule*, on any days of the week, at any time, every 1, 2, 3 or 4 weeks. Each shows when it fires next.
+- Schedule check-ins show a summary of the day (hours of work and the first few events) with a **View** button.
+- Calendar export includes check-ins as repeating alarms.
+- 10 new unit tests (89 total).
+
+### Changed
+- Your existing Sunday prompt becomes a *Plan my week* check-in with the same time and on/off setting, so nothing needs re-entering. The planning banner now appears on whichever days you have a *Plan my week* check-in.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added

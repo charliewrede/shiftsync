@@ -11,6 +11,7 @@ import { describeOffset } from '../lib/notifications';
 import { Icon, Modal } from './Modal';
 import type { Sync } from '../state/useSync';
 import { SyncSettings } from './SyncSettings';
+import { CheckInsEditor } from './CheckInsEditor';
 
 export type SettingsTab = 'calendars' | 'notifications' | 'chores' | 'sync' | 'data';
 
@@ -238,16 +239,12 @@ function RemindersTab({ store, notify }: { store: Store; notify: Props['notify']
         </label>
       </section>
       <section>
-        <h3>Sunday planning prompt</h3>
-        <label className="checkbox">
-          <input type="checkbox" checked={s.sundayPrompt.enabled} onChange={(e) => store.updateSettings({ sundayPrompt: { ...s.sundayPrompt, enabled: e.target.checked } })} />
-          Remind me every Sunday to plan the week ahead
-        </label>
-        <label className="field inline">
-          <span>At</span>
-          <input type="time" value={s.sundayPrompt.time} onChange={(e) => e.target.value && store.updateSettings({ sundayPrompt: { ...s.sundayPrompt, time: e.target.value } })} />
-        </label>
-        <p className="muted small">ShiftSync shows a banner on Sundays. Include the Sunday reminder in a calendar export to get a phone alert too.</p>
+        <h3>Check-ins</h3>
+        <p className="muted small">
+          Get nudged as often or as rarely as you like: to plan your week, or with a summary of today’s or tomorrow’s schedule. While ShiftSync is open you’ll get a
+          notification (or a banner for planning). For alerts when it’s closed, include check-ins when you <b>Send to iPhone Calendar</b>.
+        </p>
+        <CheckInsEditor checkIns={s.checkIns} weekStartsOn={s.weekStartsOn} onChange={(checkIns) => store.updateSettings({ checkIns })} />
       </section>
       <section>
         <h3>Calendar</h3>

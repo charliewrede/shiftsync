@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSundayPromptDue } from '../../hooks/useReminders';
+import { pendingCheckIns } from '../../hooks/useReminders';
 import { textColorFor } from '../colors';
 import { sampleState } from '../sample';
 import { defaultState, normalizeState } from '../storage';
@@ -8,20 +8,23 @@ import { findConflicts } from '../planning';
 import { planningWeekStart, toDateKey } from '../dates';
 import { d } from './helpers';
 
-describe('isSundayPromptDue', () => {
-  const state = defaultState(); // Sunday prompt at 18:00, weeks start Monday
+describe('pendingCheckIns (default Sunday planning check-in)', () => {
+  const state = defaultState(); // plan check-in Sundays at 18:00, weeks start Monday
+  const due = (s: typeof state, at: string, fired: Record<string, string> = {}) => pendingCheckIns(s, d(at), fired).filter((p) => p.message).length;
 
   it('fires on Sunday after the chosen time until the week is planned', () => {
-    expect(isSundayPromptDue(state, d('2026-12-06T17:59'))).toBe(false);
-    expect(isSundayPromptDue(state, d('2026-12-06T18:00'))).toBe(true);
-    expect(isSundayPromptDue(state, d('2026-12-07T18:00'))).toBe(false); // Monday
+    expect(due(state, '2026-12-06T17:59')).toBe(0);
+    expect(due(state, '2026-12-06T18:00')).toBe(1);
+    expect(due(state, '2026-12-07T18:00')).toBe(0); // Monday
     const planned = { ...state, settings: { ...state.settings, lastPlannedWeek: '2026-12-07' } };
-    expect(isSundayPromptDue(planned, d('2026-12-06T19:00'))).toBe(false);
+    expect(due(planned, '2026-12-06T19:00')).toBe(0);
   });
 
-  it('respects the setting being off', () => {
-    const off = { ...state, settings: { ...state.settings, sundayPrompt: { enabled: false, time: '18:00' } } };
-    expect(isSundayPromptDue(off, d('2026-12-06T19:00'))).toBe(false);
+  it('fires once per day and respects being off', () => {
+    expect(due(state, '2026-12-06T19:00', { 'sunday-planning': '2026-12-06' })).toBe(0);
+    expect(due(state, '2026-12-13T19:00', { 'sunday-planning': '2026-12-06' })).toBe(1);
+    const off = { ...state, settings: { ...state.settings, checkIns: state.settings.checkIns.map((c) => ({ ...c, enabled: false })) } };
+    expect(due(off, '2026-12-06T19:00')).toBe(0);
   });
 });
 

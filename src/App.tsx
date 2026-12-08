@@ -16,6 +16,7 @@ import { expandAll } from './lib/recurrence';
 import { conflictKeys, findConflicts, totalsByCalendar, commonTimes } from './lib/planning';
 import { addDays, addMinutes, combine, formatDay, formatLocal, parseLocal, planningWeekStart, startOfWeek, toDateKey } from './lib/dates';
 import { textColorFor } from './lib/colors';
+import { isCheckInDay } from './lib/checkins';
 
 import { Header, type ViewName } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -94,7 +95,9 @@ export default function App() {
 
   const planWeekKey = toDateKey(planningWeekStart(now, settings.weekStartsOn));
   const plannedThisWeek = settings.lastPlannedWeek === planWeekKey;
-  const showSundayBanner = !store.isFirstRun && settings.sundayPrompt.enabled && now.getDay() === 0 && !plannedThisWeek && !bannerDismissed;
+  // The "plan your week" banner shows all day on days with a plan check-in, until that week is planned.
+  const planDayToday = settings.checkIns.some((c) => c.kind === 'plan' && isCheckInDay(c, now, settings.weekStartsOn));
+  const showPlanBanner = !store.isFirstRun && planDayToday && !plannedThisWeek && !bannerDismissed;
 
   const fcEvents: EventInput[] = useMemo(
     () =>
@@ -125,10 +128,15 @@ export default function App() {
   // ---------- reminders ----------
   useReminders(state, !store.isFirstRun, {
     onReminder: (t, body) => notify(t, body, undefined, 15_000),
-    // The in-app banner covers the Sunday prompt; this just re-shows it if dismissed earlier today.
-    onSundayPrompt: () => {
-      sessionStorage.removeItem(BANNER_KEY);
-      setBannerDismissed(false);
+    onCheckIn: (checkIn, message) => {
+      // The banner covers "plan my week"; re-show it if it was dismissed earlier today.
+      if (checkIn.kind === 'plan') {
+        sessionStorage.removeItem(BANNER_KEY);
+        setBannerDismissed(false);
+        return;
+      }
+      const day = message.date;
+      notify(message.title, message.body, day ? { label: 'View', onClick: () => jumpTo(`${day}T09:00`) } : undefined, 30_000);
     },
   });
 
@@ -415,11 +423,11 @@ export default function App() {
           onJumpTo={jumpTo}
         />
         <main className="main">
-          {showSundayBanner && (
-            <div className="banner" role="region" aria-label="Sunday planning">
+          {showPlanBanner && (
+            <div className="banner" role="region" aria-label="Plan your week">
               <Icon name="sparkle" />
               <span>
-                <strong>It's Sunday.</strong> Plan the week of {formatDay(parseLocal(planWeekKey))}
+                <strong>Planning time.</strong> Plan the week of {formatDay(parseLocal(planWeekKey))}
                 <span className="banner-long">: add your shifts and fit in errands</span>.
               </span>
               <button type="button" className="btn btn-primary small" onClick={() => setPlannerOpen(true)}>
