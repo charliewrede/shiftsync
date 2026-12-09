@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 // GitHub Pages serves the site from /<repo-name>/. Locally we serve from /.
 // The deploy workflow sets BASE_PATH=/shiftsync/.
@@ -8,12 +11,14 @@ const base = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(version) },
   // FullCalendar is most of the bundle (~170 kB gzipped total); that's fine for a calendar app.
   build: { chunkSizeWarningLimit: 700 },
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt' lets src/lib/appUpdate.ts choose a moment to switch versions that won't interrupt.
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'ShiftSync',
@@ -32,6 +37,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Control the page from the very first visit (offline right away). Updates still wait for appUpdate.ts.
+        clientsClaim: true,
       },
     }),
   ],

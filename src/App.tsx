@@ -17,6 +17,7 @@ import { conflictKeys, findConflicts, totalsByCalendar, commonTimes } from './li
 import { addDays, addMinutes, combine, formatDay, formatLocal, parseLocal, planningWeekStart, startOfWeek, toDateKey } from './lib/dates';
 import { textColorFor } from './lib/colors';
 import { isCheckInDay } from './lib/checkins';
+import { applyUpdate, onUpdateReady } from './lib/appUpdate';
 
 import { Header, type ViewName } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -120,6 +121,17 @@ export default function App() {
         };
       }),
     [occurrences, calendarById, conflicted],
+  );
+
+  // ---------- app updates ----------
+  // Usually an update applies on its own (when no dialog is open, or when you leave the app).
+  // If it arrives mid-task, offer it instead of reloading under you.
+  useEffect(
+    () =>
+      onUpdateReady(() => {
+        if (document.querySelector('.modal')) notify('A new version of ShiftSync is ready', 'It installs when you leave the app, or now.', { label: 'Update now', onClick: applyUpdate }, 60_000);
+      }),
+    [notify],
   );
 
   // ---------- clock ----------

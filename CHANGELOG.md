@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.6.1] - 2026-12-08
+
+### Fixed
+- **The installed app now updates reliably on iPhone.** iOS resumes Home Screen apps instead of reloading them, so updates could be missed for days. ShiftSync now checks for a new version every time you return to it (and every 30 minutes while open) and installs it right away, or when you leave the app if you're in the middle of something.
+
+### Added
+- **Settings → Data → App version** shows the version you're running, with a **Check for updates** button.
+
 ## [1.6.0] - 2026-12-08
 
 ### Added

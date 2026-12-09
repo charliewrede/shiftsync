@@ -27,7 +27,7 @@ Everything you need to use ShiftSync day to day. If you just want to try it, ope
 
 To use the same schedule on both, turn on [sync](#10-sync-between-your-iphone-and-computer).
 
-**Updates install themselves.** When a new version is published, ShiftSync downloads it in the background the next time you open it, and switches over by itself. If you keep it open all the time, quit and reopen it now and then (on iPhone, swipe it away in the app switcher). Your events are never touched by an update.
+**Updates install themselves.** Whenever you switch back to ShiftSync it checks for a new version, downloads it in the background, and switches over right away, or, if you're in the middle of editing something, as soon as you leave the app. To check by hand, or to see which version you have, go to **Settings → Data → App version**. Your events are never touched by an update.
 
 ## 2. First-time setup
 

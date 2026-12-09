@@ -3,6 +3,7 @@ import type { Store } from '../state/useStore';
 import { parseBackup, serializeBackup } from '../lib/storage';
 import { PayEditor } from './PayEditor';
 import { CalendarDialog, locationHint } from './CalendarDialog';
+import { APP_VERSION, applyUpdate, checkForUpdate, updatesSupported } from '../lib/appUpdate';
 import { sampleState } from '../lib/sample';
 import { formatDuration, toDateKey, uid } from '../lib/dates';
 import { notificationsSupported, requestNotificationPermission, showSystemNotification } from '../lib/notifications';
@@ -275,8 +276,29 @@ function DataTab({ store, synced, notify, onClose }: { store: Store; synced: boo
       notify('Could not restore backup', err instanceof Error ? err.message : String(err));
     }
   };
+  const [checking, setChecking] = useState(false);
+  const check = async () => {
+    setChecking(true);
+    const ready = await checkForUpdate();
+    setChecking(false);
+    if (ready) {
+      notify('Updating ShiftSync…');
+      applyUpdate();
+    } else notify('You’re on the latest version', `ShiftSync ${APP_VERSION}`);
+  };
   return (
     <div className="settings-stack">
+      <section>
+        <h3>App version</h3>
+        <p className="muted small">
+          ShiftSync {APP_VERSION}. Updates download in the background and install when you switch away from the app.
+        </p>
+        {updatesSupported() && (
+          <button type="button" className="btn btn-outline" disabled={checking} onClick={() => void check()}>
+            {checking ? 'Checking…' : 'Check for updates'}
+          </button>
+        )}
+      </section>
       <section>
         <h3>Backups</h3>
         <p className="muted small">
